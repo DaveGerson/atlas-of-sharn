@@ -15559,15 +15559,16 @@
             }
         }
 
-        let _webStateCache = { edgeEls: [], nodeEls: {}, pos: {}, edges: [] };
+        let _webStateCache = { edgeEls: [], nodeEls: {}, pos: {}, edges: [], canvasH: 780 };
 
         function layoutVisibleWebLabels(items) {
             const visible = items.filter(it => it.labelG && it.labelG.style.display !== 'none');
             if (!visible.length) return;
+            const maxY = (_webStateCache.canvasH || 780) - 48;
             const placed = visible.map(it => ({
                 item: it,
                 x: Math.max(110, Math.min(1210, it.midX)),
-                y: Math.max(36, Math.min(730, it.midY)),
+                y: Math.max(36, Math.min(maxY, it.midY)),
                 w: it.pillW || 150
             })).sort((a, b) => a.y - b.y);
 
@@ -15581,7 +15582,7 @@
                                 const push = (22 - Math.abs(dy)) * 0.58;
                                 const dir = dy >= 0 ? 1 : -1;
                                 A.y = Math.max(34, A.y - dir * push);
-                                B.y = Math.min(732, B.y + dir * push);
+                                B.y = Math.min(maxY + 2, B.y + dir * push);
                             }
                         }
                     }
@@ -15769,25 +15770,34 @@
             }
 
             svg.innerHTML = '';
-            const W = 1320, H = 780;
+            const W = 1320, H = state.dmMode ? 780 : 578;
+            svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
             el('rect', { x: 0, y: 0, width: W, height: H, fill: T.canvasBg }, svg);
 
             // Subtle Geopolitical Zone Panels (Semantic Tiers)
-            const z4Label = state.dmMode ? 'POWER BROKERS & SYNDICATE PIVOT' : 'TRADE BROKERS & STREET CREWS';
-            const z5Label = state.dmMode ? 'UNDERWORLD TURF WAR & SHADOW CONSPIRACIES' : 'FAITH, LAW & UNDERWORLD TURF';
-            const zones = T.isDark ? [
+            const zones = state.dmMode ? (T.isDark ? [
                 { x: 18,  y: 18,  w: 635, h: 175, fill: '#d1a45c', label: 'HIGH SOCIETY, CROWN & CIVIC SEAT' },
                 { x: 668, y: 18,  w: 634, h: 495, fill: '#38bdf8', label: 'DRAGONMARKED HOUSES, MORGRAVE & ADVENTURER GUILDS' },
                 { x: 18,  y: 205, w: 300, h: 308, fill: '#34d399', label: 'PUBLIC FAITH & LAW' },
-                { x: 332, y: 205, w: 322, h: 382, fill: '#fb7185', label: z4Label },
-                { x: 18,  y: 525, w: 1284, h: 215, fill: '#c084fc', label: z5Label }
+                { x: 332, y: 205, w: 322, h: 382, fill: '#fb7185', label: 'POWER BROKERS & SYNDICATE PIVOT' },
+                { x: 18,  y: 525, w: 1284, h: 215, fill: '#c084fc', label: 'UNDERWORLD TURF WAR & SHADOW CONSPIRACIES' }
             ] : [
                 { x: 18,  y: 18,  w: 635, h: 175, fill: '#9a671f', label: 'HIGH SOCIETY, CROWN & CIVIC SEAT' },
                 { x: 668, y: 18,  w: 634, h: 495, fill: '#0284c7', label: 'DRAGONMARKED HOUSES, MORGRAVE & ADVENTURER GUILDS' },
                 { x: 18,  y: 205, w: 300, h: 308, fill: '#059669', label: 'PUBLIC FAITH & LAW' },
-                { x: 332, y: 205, w: 322, h: 382, fill: '#be123c', label: z4Label },
-                { x: 18,  y: 525, w: 1284, h: 215, fill: '#6d28d9', label: z5Label }
-            ];
+                { x: 332, y: 205, w: 322, h: 382, fill: '#be123c', label: 'POWER BROKERS & SYNDICATE PIVOT' },
+                { x: 18,  y: 525, w: 1284, h: 215, fill: '#6d28d9', label: 'UNDERWORLD TURF WAR & SHADOW CONSPIRACIES' }
+            ]) : (T.isDark ? [
+                { x: 18,  y: 18,  w: 635, h: 170, fill: '#d1a45c', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
+                { x: 18,  y: 202, w: 635, h: 180, fill: '#34d399', label: 'CROWN LAW & CITY WATCH' },
+                { x: 18,  y: 396, w: 635, h: 140, fill: '#fb7185', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
+                { x: 668, y: 18,  w: 634, h: 518, fill: '#38bdf8', label: 'DRAGONMARKED HOUSES, MORGRAVE & ADVENTURER GUILDS' }
+            ] : [
+                { x: 18,  y: 18,  w: 635, h: 170, fill: '#9a671f', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
+                { x: 18,  y: 202, w: 635, h: 180, fill: '#059669', label: 'CROWN LAW & CITY WATCH' },
+                { x: 18,  y: 396, w: 635, h: 140, fill: '#be123c', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
+                { x: 668, y: 18,  w: 634, h: 518, fill: '#0284c7', label: 'DRAGONMARKED HOUSES, MORGRAVE & ADVENTURER GUILDS' }
+            ]);
             zones.forEach(z => {
                 el('rect', {
                     x: z.x, y: z.y, width: z.w, height: z.h, rx: 8,
@@ -15803,7 +15813,7 @@
             });
 
             // Semantic initial anchors + deterministic collision-free spring relaxation
-            const seeds = {
+            const dmSeeds = {
                 "sixty-families":        [525, 82],
                 "city-council":          [400, 155],
                 "guardians-of-the-gate": [210, 255],
@@ -15836,6 +15846,43 @@
                 "dragon-below":          [1020, 695],
                 "children-of-winter":    [125, 695]
             };
+            const playerSeeds = {
+                "sovereign-host":        [140, 82],
+                "silver-flame":          [140, 146],
+                "sixty-families":        [505, 76],
+                "city-council":          [395, 144],
+
+                "guardians-of-the-gate": [162, 268],
+                "kings-citadel":         [210, 342],
+                "sharn-watch":           [495, 294],
+
+                "boromar-clan":          [210, 480],
+                "daask":                 [485, 480],
+
+                "morgrave-university":   [810, 80],
+                "house-lyrandar":        [1025, 80],
+                "house-orien":           [1185, 158],
+                "house-kundarak":        [845, 198],
+                "house-sivis":           [780, 292],
+                "house-cannith":         [975, 292],
+                "clifftop-guild":        [1145, 255],
+                "house-tharashk":        [1195, 368],
+                "house-deneith":         [775, 414],
+                "wizards-circles":       [935, 488],
+                "deathsgate-guild":      [1170, 488]
+            };
+            const playerZoneBounds = {
+                "sovereign-host":        [118, 545, 60, 168],
+                "silver-flame":          [118, 545, 60, 168],
+                "sixty-families":        [118, 545, 60, 168],
+                "city-council":          [118, 545, 60, 168],
+                "guardians-of-the-gate": [118, 545, 244, 362],
+                "kings-citadel":         [118, 545, 244, 362],
+                "sharn-watch":           [118, 545, 244, 362],
+                "boromar-clan":          [118, 545, 446, 514],
+                "daask":                 [118, 545, 446, 514]
+            };
+            const seeds = state.dmMode ? dmSeeds : playerSeeds;
 
             const visFactions = getVisibleFactions();
             const pos = {};
@@ -15878,8 +15925,9 @@
                         forces[f.id].fx += (s[0] - pos[f.id].x) * 0.08;
                         forces[f.id].fy += (s[1] - pos[f.id].y) * 0.08;
                     }
-                    pos[f.id].x = Math.max(118, Math.min(W - 118, pos[f.id].x + forces[f.id].fx * 0.4));
-                    pos[f.id].y = Math.max(58, Math.min(H - 60, pos[f.id].y + forces[f.id].fy * 0.4));
+                    const bnd = !state.dmMode ? (playerZoneBounds[f.id] || [775, 1195, 60, 514]) : [118, W - 118, 58, H - 60];
+                    pos[f.id].x = Math.max(bnd[0], Math.min(bnd[1], pos[f.id].x + forces[f.id].fx * 0.4));
+                    pos[f.id].y = Math.max(bnd[2], Math.min(bnd[3], pos[f.id].y + forces[f.id].fy * 0.4));
                 });
             }
 
@@ -15942,7 +15990,7 @@
             const nodeGroup = el('g', {}, svg);
             const labelGroup = el('g', {}, svg);
 
-            _webStateCache = { edgeEls: [], nodeEls: {}, pos, edges };
+            _webStateCache = { edgeEls: [], nodeEls: {}, pos, edges, canvasH: H };
 
             const wireEdgeInteraction = (targetNode, ed, meta) => {
                 targetNode.addEventListener('click', (e) => {
@@ -16173,13 +16221,14 @@
             layoutVisibleWebLabels(_webStateCache.edgeEls);
 
             // Footer Legend bar inside SVG
-            el('line', { x1: 280, y1: 760, x2: 312, y2: 760, stroke: T.ally, 'stroke-width': 2.5 }, svg);
-            const lt1 = el('text', { x: 318, y: 764, fill: T.allyText, 'font-size': '10.5', 'font-weight': '600' }, svg);
+            const legY = H - 20;
+            el('line', { x1: 280, y1: legY, x2: 312, y2: legY, stroke: T.ally, 'stroke-width': 2.5 }, svg);
+            const lt1 = el('text', { x: 318, y: legY + 4, fill: T.allyText, 'font-size': '10.5', 'font-weight': '600' }, svg);
             lt1.textContent = 'Solid = Allies & Patronage';
-            el('line', { x1: 495, y1: 760, x2: 527, y2: 760, stroke: T.rival, 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }, svg);
-            const lt2 = el('text', { x: 533, y: 764, fill: T.rivalText, 'font-size': '10.5', 'font-weight': '600' }, svg);
+            el('line', { x1: 495, y1: legY, x2: 527, y2: legY, stroke: T.rival, 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }, svg);
+            const lt2 = el('text', { x: 533, y: legY + 4, fill: T.rivalText, 'font-size': '10.5', 'font-weight': '600' }, svg);
             lt2.textContent = 'Dashed = Active Rivalries';
-            const lt3 = el('text', { x: 705, y: 764, fill: T.textMuted, 'font-size': '10', 'font-weight': '500' }, svg);
+            const lt3 = el('text', { x: 705, y: legY + 4, fill: T.textMuted, 'font-size': '10', 'font-weight': '500' }, svg);
             lt3.textContent = '(Hover or click any strand or dot to inspect that tie)';
 
             // Focus or Pinned-Link Summary Strip above SVG
