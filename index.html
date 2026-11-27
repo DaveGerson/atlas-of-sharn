@@ -717,7 +717,7 @@
                                 Sharn Power Web &mdash; Alliances &amp; Rivalries
                             </h2>
                             <p class="text-[11px] ink-muted mt-0.5">
-                                Force-clustered political map of 28 powers across Crown, Houses, Syndicates &amp; Shadow Cabals. Hover any node to isolate ties; click to lock focus.
+                                Force-clustered political map of 28 powers across Crown, Houses, Syndicates &amp; Shadow Cabals. Hover or click any strand to inspect its cited reference text, or focus a power to isolate its bonds.
                             </p>
                         </div>
                         <div id="webFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
@@ -726,6 +726,7 @@
                     <div class="w-full overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]" style="box-shadow: var(--shadow-sm);">
                         <svg id="webSvg" viewBox="0 0 1320 780" class="w-full min-w-[980px] h-auto block"></svg>
                     </div>
+                    <div id="webLinkLedger" class="atlas-panel p-3.5 space-y-2.5"></div>
                 </div>
             </section>
 
@@ -11609,6 +11610,7 @@
             rumorOffset: 0,
             webFilter: 'all',
             webFocusId: null,
+            webSelectedLink: null,
             elevationOverlay: 'strata',
             folio: { regions: [], districts: [], factions: [], npcs: [] },
             folioVolume: 'custom',
@@ -13159,6 +13161,7 @@
         ];
 
         function setElevationOverlay(mode) {
+            hideTooltip();
             state.elevationOverlay = mode || 'strata';
             renderElevationView();
         }
@@ -13268,6 +13271,7 @@
                 }
                 g.addEventListener('click', (ev) => {
                     ev.stopPropagation();
+                    hideTooltip();
                     selectDistrict(d.id, true);
                 });
                 g.addEventListener('mouseenter', (ev) => {
@@ -13278,6 +13282,7 @@
                 g.addEventListener('mouseleave', hideTooltip);
             };
 
+            hideTooltip();
             // 1. Canvas Sky & Subterranean Backdrop
             el('rect', { x: 0, y: 0, width: 1420, height: 790, fill: T.canvasBg });
             el('rect', { x: 0, y: 790, width: 1420, height: 200, fill: T.isDark ? '#141110' : '#ebe5da' });
@@ -14370,13 +14375,13 @@
                                     ${allies.length ? `
                                         <div class="atlas-callout callout-ok p-2.5 space-y-1.5">
                                             <div class="atlas-eyebrow ink-ok">Allies &amp; Partners</div>
-                                            <div class="flex flex-wrap gap-1">${allies.map(a => `<button onclick="openFactionDossier('${a.id}', false)" class="atlas-chip px-2 py-0.5 text-[10px] inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full" style="background:${a.color}"></span>${a.name}</button>`).join('')}</div>
+                                            <div class="flex flex-wrap gap-1">${allies.map(a => { const lk = getWebLinkMeta(selectedFac.id, a.id, 'ally'); return `<button onclick="openFactionDossier('${a.id}', false)" title="${lk ? `${lk.tag} (${lk.ref}): ${lk.note}`.replace(/"/g, '&quot;') : ''}" class="atlas-chip px-2 py-0.5 text-[10px] inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full" style="background:${a.color}"></span>${a.name}</button>`; }).join('')}</div>
                                         </div>
                                     ` : ''}
                                     ${rivals.length ? `
                                         <div class="atlas-callout callout-danger p-2.5 space-y-1.5">
                                             <div class="atlas-eyebrow ink-danger">Rivals &amp; Enemies</div>
-                                            <div class="flex flex-wrap gap-1">${rivals.map(r => `<button onclick="openFactionDossier('${r.id}', false)" class="atlas-chip px-2 py-0.5 text-[10px] inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full" style="background:${r.color}"></span>${r.name}</button>`).join('')}</div>
+                                            <div class="flex flex-wrap gap-1">${rivals.map(r => { const lk = getWebLinkMeta(selectedFac.id, r.id, 'rival'); return `<button onclick="openFactionDossier('${r.id}', false)" title="${lk ? `${lk.tag} (${lk.ref}): ${lk.note}`.replace(/"/g, '&quot;') : ''}" class="atlas-chip px-2 py-0.5 text-[10px] inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full" style="background:${r.color}"></span>${r.name}</button>`; }).join('')}</div>
                                         </div>
                                     ` : ''}
                                 </div>
@@ -14619,6 +14624,7 @@
            10. INTERACTION HANDLERS, TOOLTIPS & NAVIGATION
            ========================================================================= */
         function selectDistrict(id, jumpStratum = false) {
+            hideTooltip();
             const d = DISTRICT_BY_ID[id];
             if (!d) return;
             state.selectedId = id;
@@ -14903,12 +14909,90 @@
         /* =========================================================================
            10C. INTERACTIVE SHARN POWER WEB (FACTION ALLIANCES & RIVALRIES)
            ========================================================================= */
+        const POWER_WEB_LINKS = {
+            "city-council--sixty-families:ally": { tag: "Aristocratic Seatmakers", ref: "SCoT pp. 107–112", note: "Upper-ward councilors like Javan Tomollan and Evix ir'Marasha safeguard Sixty Families real estate, tax privilege, and Lord Mayor Cathan ir'Demell's backing." },
+            "city-council--sharn-watch:ally": { tag: "Council Budgets Patrols", ref: "SCoT pp. 107, 134–136", note: "The City Council funds the 2,126-officer Sharn Watch and confirms commanders on 9 Rhaan, steering dense patrols to wealthy plateaus." },
+            "city-council--guardians-of-the-gate:rival": { tag: "Foreign Watch Friction", ref: "SCoT pp. 107–112, 138", note: "Hardline border sweeps by Guardians of the Gate disrupt corrupt or Boromar-backed councilors while spotlighting politically volatile High Walls." },
+            "kings-citadel--sharn-watch:ally": { tag: "Crown Jurisdiction Tie", ref: "SCoT pp. 112, 138–140", note: "Andith Tower's Citadel overrides municipal Watch precincts on treason and espionage while sharing city intelligence through loyal Watch officers." },
+            "guardians-of-the-gate--kings-citadel:ally": { tag: "Wartime Border Mandate", ref: "SCoT pp. 138–139", note: "Raised during the Last War to screen foreign nationals at Terminus and High Walls, Captain Daja Brel's Guardians coordinate directly with Crown investigators." },
+            "kings-citadel--wizards-circles:ally": { tag: "Esoteric Crown Counsel", ref: "SCoT pp. 139–140, 147", note: "Following Aureon's lawful Galifar Charter, Knight-Marshal Banarak Tithon and the Citadel turn first to Clifftop's Esoteric Order for sanctioned arcane aid." },
+            "dreaming-dark--kings-citadel:rival": { tag: "Hidden Quori Subversion", ref: "SCoT pp. 139, 175", note: "Inspired dominator Tirashana's passive mind-seeded agents—Blackened Book chief Maira ir'Talan and Councilor Bestan—actively undermine Crown security." },
+            "emerald-claw--kings-citadel:rival": { tag: "Counter-Espionage Hunt", ref: "SCoT pp. 90, 139, 176", note: "Captain Talleon Haliar Tonan's Dark Lanterns aggressively hunt Karrnathi saboteurs and Emerald Claw cells operating around Ocean View and Morgrave." },
+            "house-tarkanan--kings-citadel:rival": { tag: "Official Burn-Notice Feud", ref: "SCoT pp. 154–155", note: "Dark Lantern handlers tried eliminating surviving aberrant-marked operatives late in the Last War, prompting Thora Tavin to raise House Tarkanan against them." },
+            "kings-citadel--lords-of-dust:rival": { tag: "Embassy Conduit Defense", ref: "SCoT pp. 117, 139, 175", note: "Citadel counterspies strive to uncover concealed fiendish schemers such as rakshasa Zathara masquerading inside Ambassador Towers diplomacies." },
+            "house-deneith--sharn-watch:ally": { tag: "Upper Tavick Co-Patrols", ref: "SCoT pp. 87, 114, 148", note: "One hundred House Deneith Blademarks from Copper Arch share equal arrest powers alongside Black Arch Watch patrols enforcing Upper Tavick bylaws." },
+            "daask--sharn-watch:rival": { tag: "Lower Ward Street War", ref: "SCoT pp. 127, 152–153", note: "Droaamite monster ambushes and dragon's blood trafficking turn Lower Dura and Cogsgate patrols hostile—even though corrupt captains fear full escalation." },
+            "house-tarkanan--sharn-watch:rival": { tag: "Assassination Investigations", ref: "SCoT pp. 154–155", note: "High-profile murders by aberrant-marked killers force Blackened Book and Watch precincts to hunt Tarkanan cells, despite Silaena Cazal's secret leaks." },
+            "guardians-of-the-gate--sharn-watch:ally": { tag: "Specialized Watch Branch", ref: "SCoT pp. 137–138", note: "Headquartered inside Black Arch Garrison, the Guardians operate as the Watch's uniformed immigrant-screening and customs enforcement arm." },
+            "emerald-claw--guardians-of-the-gate:rival": { tag: "Karrnathi Sleeper Watch", ref: "SCoT pp. 93–94, 138, 176", note: "Suspecting Vol and Emerald Claw sympathy inside tight-lipped Graywall, Guardians draw open hostility across every Karrnathi tavern." },
+            "dragon-below--guardians-of-the-gate:rival": { tag: "High Walls Containment", ref: "SCoT pp. 98, 138, 175", note: "Guardians lock down High Walls perimeters specifically to curb desperate Cyran refugees slipping toward Chyrassk's mind flayer cult." },
+            "guardians-of-the-gate--the-tyrants:rival": { tag: "Forged ID Countermeasures", ref: "SCoT pp. 138, 155", note: "Tight travel-paper checks at Terminus and Wroann's Gate collide directly with Tyrant pickpockets specializing in swapped identification papers." },
+            "sixty-families--the-aurum:ally": { tag: "Plutocrat Overlapping Elites", ref: "SCoT pp. 112, 175", note: "Many Aurum Concordians hold hereditary standing seats among the Sixty Families—though matriarch Lady Celyria ir'Tain refuses Aurum control." },
+            "house-kundarak--sixty-families:ally": { tag: "Vaults & Credit Alliance", ref: "SCoT pp. 40, 112, 114–115", note: "Daphanë d'Kundarak safeguards Sixty Families fortunes inside Korranath vaults while discreetly warming to anti-Crown parliament factions." },
+            "house-tarkanan--sixty-families:rival": { tag: "High-Society Contracts", ref: "SCoT pp. 112, 154", note: "House Tarkanan accepts high-fee political assassinations targeting noble scions and merchants despite its standing ban against striking Boromars." },
+            "house-cannith--house-kundarak:ally": { tag: "Arcane Vault Engineering", ref: "SCoT pp. 43, 113–115", note: "House Cannith artifice and construct defenses reinforce House Kundarak's impregnable Sharn banking halls and armored cargo depots." },
+            "house-cannith--the-tyrants:ally": { tag: "Traveler Artifice Kindred", ref: "SCoT pp. 112–113, 155", note: "Devotees of the Traveler in House Cannith's Ashblack workshops maintain a quiet mutual affinity with changeling Tyrants who also revere the Trickster." },
+            "daask--house-cannith:rival": { tag: "Cogs Raids & Blood Alchemy", ref: "SCoT pp. 100, 113, 152, 162", note: "Droaamite bandits threaten Cogsgate-Ashblack ore shipments while Cannith investigator Tarya d'Cannith targets Daask's dragon's blood trade." },
+            "house-cannith--silver-flame:rival": { tag: "Secret Forge & Dark Six", ref: "SCoT pp. 100, 113", note: "Ashblack's Traveler shrines and Baron Merrix d'Cannith's outlawed Creation Forge clash sharply with vigilant Silver Flame zealots." },
+            "dreaming-dark--house-deneith:ally": { tag: "Possessed Heir Enclave", ref: "SCoT pp. 87, 114, 175", note: "Century-old mind-seed schemes by Tirashana leave Sadran d'Deneith and fifteen top enclave heirs unknowingly hosting Tsucora quori spirits." },
+            "house-deneith--house-tharashk:rival": { tag: "Competing Mercenary Turf", ref: "SCoT pp. 43, 53, 114, 120", note: "In Dragon Towers and Clifftop, House Tharashk deliberately steers employers toward freebooter adventurers and Monstrous crews to undercut Deneith Blademarks." },
+            "daask--house-deneith:rival": { tag: "Blademark Warehouse Defense", ref: "SCoT pp. 59, 64, 96, 152", note: "Affluent Stormhold, Oldkeep, and Cogsgate merchants hire Deneith Blademarks specifically to repel violent Droaamite monster sorties." },
+            "house-kundarak--house-sivis:ally": { tag: "Banking Scribes & Notaries", ref: "SCoT pp. 40, 43, 115", note: "Solirion d'Sivis's arcane notaries, accountants, and certified letter-of-credit writers staff Kundarak counting houses from Sivis Tower to Korranath." },
+            "boromar-clan--house-kundarak:rival": { tag: "Arcane Vault Anti-Theft", ref: "SCoT pp. 40, 65, 96, 150", note: "Glyph-sealed Kundarak warehouses in Precarious and Cogsgate thwart Boromar burglary rings targeting high-value plateau shipping." },
+            "house-kundarak--house-tarkanan:rival": { tag: "Dragonmark vs. Aberrant Heists", ref: "SCoT pp. 114–115, 154", note: "House Kundarak's Silver Guard and fortified Vaults form Sharn's premier deterrent against elite House Tarkanan burglars." },
+            "house-lyrandar--house-orien:ally": { tag: "Air-to-Rail Cargo Network", ref: "SCoT pp. 39, 98", note: "House Lyrandar maintains major freight-transfer yards right beside Orien's Terminus Station to speed goods between sea, rail, and sky." },
+            "house-lyrandar--sixty-families:ally": { tag: "Tain Gala Patrician Kin", ref: "SCoT pp. 39, 80, 112", note: "Enclave matriarch Solia d'Lyrandar and minister Dantian d'Lyrandar rank squarely inside the Sixty Families—despite Councilor Javan Tomollan's break with the House." },
+            "daask--house-lyrandar:rival": { tag: "Waterfront Freight Disruptions", ref: "SCoT pp. 50–51, 64, 152", note: "Daask extortion and ambushes along Precarious cranes and Cliffside piers strike directly at Lyrandar's maritime cargo supremacy." },
+            "guardians-of-the-gate--house-orien:ally": { tag: "Terminus Passenger Screening", ref: "SCoT pp. 98, 138", note: "Stationed permanently along Orien's lightning rail platforms at Terminus, Guardians verify visitor documents and inspect overland cargo." },
+            "boromar-clan--house-orien:rival": { tag: "Rail Contraband Crackdown", ref: "SCoT pp. 96–98, 150", note: "Tighter Orien courier protocols and platform inspections at Terminus squeeze Boromar smuggling routes off the King's Road." },
+            "city-council--house-sivis:ally": { tag: "Civic Records & Arbitration", ref: "SCoT pp. 39, 115, 130, 160", note: "Notarized Sivis ID papers, Xen'drik acquisition deeds, and neutral barristers anchor Sharn's municipal administration and Galifar courts." },
+            "house-sivis--the-tyrants:rival": { tag: "Arcane Seal Counterfeiting", ref: "SCoT pp. 155, 160", note: "Tyrant forgers exploit blank Sivis notary sheets and stolen stamps to fabricate ID papers, threatening the Speakers' Guild's reputation." },
+            "clifftop-guild--house-tharashk:ally": { tag: "Xen'drik Delve Patrons", ref: "SCoT pp. 52–54", note: "House Tharashk's Clifftop outpost enthusiastically outfits principled Guild explorers heading for Xen'drik, Q'barra, and dragonshard veins." },
+            "clifftop-guild--morgrave-university:ally": { tag: "Expedition Hire & Library", ref: "SCoT pp. 52–54, 67–71", note: "Morgrave faculty routinely hire reliable Clifftop scouts to recover Xen'drik artifacts while sharing deep scholarly access." },
+            "morgrave-university--sixty-families:ally": { tag: "Patrons & Dezina Endowments", ref: "SCoT pp. 67–70, 112", note: "Wealthy patrons in Platinate and the Sixty Families fund Lareth Hall chairs, Opera seats, and relic delves stocking the Dezina Museum." },
+            "morgrave-university--the-aurum:rival": { tag: "Auctions vs. Museum Relics", ref: "SCoT pp. 41, 68, 175", note: "Kalphan Riak's Aurora Gallery and Aurum collectors aggressively outbid or intercept antiquities prized by Morgrave curators." },
+            "clifftop-guild--wizards-circles:ally": { tag: "Esoteric Order Neighbor", ref: "SCoT pp. 53, 147", note: "Headquartered right inside Clifftop's white marble spire, the lawful Esoteric Order provides practical magical backing for guild quests." },
+            "clifftop-guild--deathsgate-guild:rival": { tag: "Heroic vs. Cutthroat Rivalry", ref: "SCoT pp. 52, 92–93, 146", note: "Principled Clifftop pathfinders clash routinely in taverns and contracts with mercenary Deathsgate veterans who treat missions as ruthless enterprise." },
+            "deathsgate-guild--wizards-circles:ally": { tag: "Starlight & Shadows Pact", ref: "SCoT pp. 92–93, 147–148", note: "Deathsgate's illusion-shrouded Guild of Starlight and Shadows casts discreet spellwork with zero ethical scruples for a twenty-five-percent surcharge." },
+            "dragon-below--wizards-circles:rival": { tag: "Closed Circle Legacy War", ref: "SCoT pp. 101, 147, 175", note: "Both Sharn wizard circles united centuries ago to break the aberrant Closed Circle—whose Khyber's Gate ruins now shelter mind flayer Chyrassk." },
+            "boromar-clan--city-council:ally": { tag: "Boromar Council Voting Bloc", ref: "SCoT pp. 107–111, 150", note: "Four captive Councilors—Ilyra Boromar, Bestan ir'Tonn, Thurik Davandi, and Caskar Halavik—steer city votes and Watch funding around Boromar interests." },
+            "boromar-clan--the-tyrants:ally": { tag: "Non-Compete Street Truce", ref: "SCoT pp. 61, 155", note: "After early bloodshed, both syndicates partitioned Sharn's vices cleanly—changelings broker secrets and bordellos while Boromars control smuggling and dice." },
+            "boromar-clan--the-aurum:ally": { tag: "Patriarch Gold Concord Seat", ref: "SCoT pp. 150, 175", note: "Family head Saidan Boromar sits inside the Aurum's Gold Concord, weaving halfling syndicate wealth into Upper-ward political scheming." },
+            "boromar-clan--daask:rival": { tag: "Metropolis Syndicate War", ref: "SCoT pp. 59, 61, 150–154", note: "Backed by Droaam's hag queen Sora Katra, Cavallah's monster crews launch surgical raids on Boromar dreamlily dens, casinos, and docks." },
+            "daask--dragon-below:ally": { tag: "Khyber's Gate Cohabitation", ref: "SCoT pp. 101–102, 152, 175", note: "Daask mercenaries share Khyber's Gate's lawless galleries and Dark Six altars beside Chyrassk's aberration cultists." },
+            "house-tarkanan--kings-citadel:ally": { tag: "Covert Dark Lantern Deals", ref: "SCoT pp. 139, 154", note: "While officially outlawed, ruthless spy chief Captain Talleon Haliar Tonan discreetly strikes blackmail and intelligence bargains with Tarkanan agents." },
+            "house-tarkanan--the-tyrants:rival": { tag: "Callestan Counter-Intelligence", ref: "SCoT pp. 61, 154–155", note: "Tyrant informants guard secrets fiercely against Thora Tavin's aberrant thieves while Callestan street brokers pit both syndicates carefully apart." },
+            "kings-citadel--the-tyrants:ally": { tag: "Tonan Intelligence Deals", ref: "SCoT pp. 139, 155", note: "Citadel spymaster Talleon Haliar Tonan quietly trades impunity and coin for Tyrant whispers gleaned from embassies and pleasure parlors." },
+            "emerald-claw--lords-of-dust:ally": { tag: "Shared Prophecy Sabotage", ref: "SCoT pp. 175–176", note: "Both covert cell networks pass unobtrusively between Ocean View, Graywall, and Khyber's Gate while exploiting Five Nations instability." },
+            "emerald-claw--silver-flame:rival": { tag: "Templar vs. Necromancer War", ref: "SCoT pp. 82, 90, 176", note: "Undead Emerald Claw operatives hiding behind Lady Jesel Tarra'az's Gray House stand sworn enemies of Silver Flame exorcists and Warden Gaia." },
+            "lords-of-dust--silver-flame:rival": { tag: "Overlord vs. Flame Vigil", ref: "SCoT pp. 45, 102, 175", note: "True Silver Flame templars—alongside Aundair-born faithful—exist above all to contain demonic fiends and rakshasas hiding beneath Khorvaire." },
+            "children-of-winter--sharn-watch:rival": { tag: "Sealed Depths Incursion", ref: "SCoT pp. 103, 175", note: "Druid Cainan and killer Dusk slip past closed Watch purifiers toward the sealed Depths, hunting plague relics outlawed since King Galifar's charter." },
+            "children-of-winter--silver-flame:rival": { tag: "Pestilence Cult Crusade", ref: "SCoT pp. 82, 175", note: "Earnest Silver Flame defenders oppose apocalyptic Children of Winter druids plotting to cull Sharn's crowded wards with blight." },
+            "dragon-below--silver-flame:rival": { tag: "Purging Aberrant & Idol Cults", ref: "SCoT pp. 48, 62, 82, 175–176", note: "Lower-ward Flame healers like Faela and Mazin Tana battle fallen Radiant Idols like Zotharr and Chyrassk's mind flayer preachers for fragile souls." },
+            "silver-flame--sovereign-host:ally": { tag: "Joint Ward Faiths & Accord", ref: "SCoT pp. 44–45, 55, 81–83", note: "From Sovereign Towers' grand plazas to earnest High Hope, Host priests and Silver Flame clerics cooperate daily in civic charity and justice." },
+            "silver-flame--wizards-circles:ally": { tag: "Purge & Closed Circle Legacy", ref: "SCoT p. 147", note: "Esoteric Order wizards fought beside the Silver Flame during the Lycanthropic Purge and united to overthrow the corrupt Closed Circle." },
+            "city-council--sovereign-host:ally": { tag: "Pavilion & Judicial Truth", ref: "SCoT pp. 45, 109, 134", note: "High Priest Phthaso Mogan's Pavilion of the Host anchors state festivals on Boldrei's Feast while casting binding marks of justice for Sharn courts." },
+            "emerald-claw--sovereign-host:rival": { tag: "Vol Intrusion vs. Host Clergy", ref: "SCoT pp. 93–94, 176", note: "Secret Blood of Vol altars and Emerald Claw weapon crafters in Graywall defy mainstream Sovereign Host law and ancestor rites across Sharn." },
+            "dragon-below--sovereign-host:rival": { tag: "Radiant Idols Poach Faithfuls", ref: "SCoT pp. 48, 98, 175–176", note: "Disillusioned refugees and Boldrei's Hearth lodgers drift away from Sovereign sanctuaries toward fallen-angel cults and Khyber horrors." }
+        };
+        function getWebLinkKey(aId, bId, type) {
+            const pair = [aId, bId].sort();
+            return `${pair[0]}--${pair[1]}:${type}`;
+        }
+
+        function getWebLinkMeta(aId, bId, type) {
+            return POWER_WEB_LINKS[getWebLinkKey(aId, bId, type)] || null;
+        }
+
         function setWebFilter(f) {
+            hideTooltip();
             state.webFilter = f;
             renderPowerWeb();
         }
 
         function focusWebFaction(fid) {
+            hideTooltip();
+            state.webSelectedLink = null;
             state.webFocusId = (state.webFocusId === fid) ? null : fid;
             renderPowerWeb();
             if (state.webFocusId) {
@@ -14916,22 +15000,120 @@
             }
         }
 
+        function selectWebLink(key, scrollIntoView = false) {
+            hideTooltip();
+            state.webSelectedLink = (state.webSelectedLink === key) ? null : key;
+            if (state.webSelectedLink && state.webFocusId) {
+                const pair = state.webSelectedLink.split(':')[0].split('--');
+                if (!pair.includes(state.webFocusId)) {
+                    state.webFocusId = null;
+                }
+            }
+            renderPowerWeb();
+            if (scrollIntoView && state.webSelectedLink) {
+                const bar = document.getElementById('webSelectedBar');
+                if (bar && typeof bar.scrollIntoView === 'function') {
+                    bar.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }
+        }
+
         let _webStateCache = { edgeEls: [], nodeEls: {}, pos: {}, edges: [] };
 
+        function layoutVisibleWebLabels(items) {
+            const visible = items.filter(it => it.labelG && it.labelG.style.display !== 'none');
+            if (!visible.length) return;
+            const placed = visible.map(it => ({
+                item: it,
+                x: Math.max(110, Math.min(1210, it.midX)),
+                y: Math.max(36, Math.min(730, it.midY)),
+                w: it.pillW || 150
+            })).sort((a, b) => a.y - b.y);
+
+            for (let pass = 0; pass < 24; pass++) {
+                for (let i = 0; i < placed.length; i++) {
+                    for (let j = i + 1; j < placed.length; j++) {
+                        const A = placed[i], B = placed[j];
+                        if (Math.abs(A.x - B.x) < (A.w + B.w) * 0.52) {
+                            const dy = B.y - A.y;
+                            if (Math.abs(dy) < 22) {
+                                const push = (22 - Math.abs(dy)) * 0.58;
+                                const dir = dy >= 0 ? 1 : -1;
+                                A.y = Math.max(34, A.y - dir * push);
+                                B.y = Math.min(732, B.y + dir * push);
+                            }
+                        }
+                    }
+                }
+            }
+            placed.forEach(p => {
+                const dx = p.x - p.item.midX;
+                const dy = p.y - p.item.midY;
+                p.item.labelG.setAttribute('transform', (Math.abs(dx) > 0.4 || Math.abs(dy) > 0.4)
+                    ? `translate(${dx.toFixed(1)}, ${dy.toFixed(1)})`
+                    : '');
+            });
+        }
+
+        function restoreWebVisualState() {
+            const { edgeEls, nodeEls } = _webStateCache;
+            edgeEls.forEach(item => {
+                item.el.setAttribute('stroke-opacity', item.baseOpacity);
+                item.el.setAttribute('stroke-width', item.baseWidth);
+                if (item.midDot) {
+                    item.midDot.setAttribute('r', item.baseDotR);
+                    item.midDot.setAttribute('fill-opacity', item.baseDotOpacity);
+                }
+                if (item.labelG) {
+                    item.labelG.style.display = item.baseLabelVisible ? '' : 'none';
+                }
+            });
+            Object.values(nodeEls).forEach(item => {
+                item.g.setAttribute('opacity', item.baseOpacity);
+                if (item.card) item.card.setAttribute('stroke', item.baseStroke);
+            });
+            layoutVisibleWebLabels(edgeEls);
+        }
+
+        function highlightWebLink(key) {
+            const { edgeEls, nodeEls } = _webStateCache;
+            if (!edgeEls.length) return;
+            if (!key) {
+                restoreWebVisualState();
+                return;
+            }
+            const T = getThemeTokens();
+            const target = edgeEls.find(it => it.key === key);
+            if (!target) return;
+            edgeEls.forEach(item => {
+                const isThis = item.key === key;
+                item.el.setAttribute('stroke-opacity', isThis ? 1 : Math.min(item.baseOpacity, 0.12));
+                item.el.setAttribute('stroke-width', isThis ? 3.4 : 0.9);
+                if (item.midDot) {
+                    item.midDot.setAttribute('r', isThis ? 5.2 : 2.6);
+                    item.midDot.setAttribute('fill-opacity', isThis ? 1 : 0.14);
+                }
+                if (item.labelG) {
+                    item.labelG.style.display = (isThis || item.baseLabelVisible) ? '' : 'none';
+                }
+            });
+            Object.entries(nodeEls).forEach(([id, item]) => {
+                const isEnd = (id === target.a || id === target.b);
+                item.g.setAttribute('opacity', isEnd ? 1 : 0.22);
+                if (item.card) {
+                    item.card.setAttribute('stroke', isEnd ? (target.type === 'ally' ? T.ally : T.rival) : item.baseStroke);
+                }
+            });
+            layoutVisibleWebLabels(edgeEls);
+        }
+
         function highlightWebNeighborhood(fid) {
-            if (state.webFocusId) return; // locked click state takes precedence
+            if (state.webFocusId || state.webSelectedLink) return; // locked click state takes precedence
             const { edgeEls, nodeEls } = _webStateCache;
             if (!edgeEls.length) return;
             const T = getThemeTokens();
             if (!fid) {
-                edgeEls.forEach(item => {
-                    item.el.setAttribute('stroke-opacity', item.baseOpacity);
-                    item.el.setAttribute('stroke-width', item.baseWidth);
-                });
-                Object.values(nodeEls).forEach(item => {
-                    item.g.setAttribute('opacity', item.baseOpacity);
-                    if (item.card) item.card.setAttribute('stroke', item.baseStroke);
-                });
+                restoreWebVisualState();
                 return;
             }
             const fac = FACTION_BY_ID[fid];
@@ -14942,6 +15124,13 @@
                 const touches = (item.a === fid || item.b === fid);
                 item.el.setAttribute('stroke-opacity', touches ? 0.95 : 0.06);
                 item.el.setAttribute('stroke-width', touches ? 2.5 : 0.8);
+                if (item.midDot) {
+                    item.midDot.setAttribute('r', touches ? 4.2 : 2.2);
+                    item.midDot.setAttribute('fill-opacity', touches ? 0.95 : 0.10);
+                }
+                if (item.labelG) {
+                    item.labelG.style.display = (touches && item.isFilterActive) ? '' : 'none';
+                }
             });
             Object.entries(nodeEls).forEach(([id, item]) => {
                 const isTarget = id === fid;
@@ -14955,6 +15144,59 @@
                     else item.card.setAttribute('stroke', item.baseStroke);
                 }
             });
+            layoutVisibleWebLabels(edgeEls);
+        }
+
+        function renderWebLinkLedger(activeEdges, totalEdges, focusFac) {
+            const box = document.getElementById('webLinkLedger');
+            if (!box) return;
+            const pinnedKey = state.webSelectedLink;
+            const sorted = [...activeEdges].sort((x, y) => {
+                if (x.key === pinnedKey) return -1;
+                if (y.key === pinnedKey) return 1;
+                if (x.type !== y.type) return x.type === 'ally' ? -1 : 1;
+                return x.key.localeCompare(y.key);
+            });
+            const cardsHtml = sorted.map(ed => {
+                const fa = FACTION_BY_ID[ed.a];
+                const fb = FACTION_BY_ID[ed.b];
+                if (!fa || !fb) return '';
+                const meta = ed.meta || { tag: ed.type === 'ally' ? 'Allied Pact' : 'Active Rivalry', ref: 'SCoT', note: '' };
+                const isPinned = pinnedKey === ed.key;
+                const isAlly = ed.type === 'ally';
+                return `
+                    <div data-ledger-edge="${ed.key}" onclick="selectWebLink('${ed.key}', true)"
+                         class="atlas-card atlas-card-interactive p-3 space-y-1.5 cursor-pointer"
+                         style="${isPinned ? `border: 1.5px solid var(--accent); background: var(--bg-subtle);` : `border-left: 3px solid var(${isAlly ? '--ok' : '--danger'});`}">
+                        <div class="flex flex-wrap items-center justify-between gap-1.5">
+                            <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold ink-primary">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background:${fa.color}"></span>
+                                <span>${fa.name}</span>
+                                <span class="ink-muted">&harr;</span>
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background:${fb.color}"></span>
+                                <span>${fb.name}</span>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <span class="atlas-badge ${isAlly ? 'tone-ok' : 'tone-danger'} text-[9.5px] uppercase">${isAlly ? 'Ally' : 'Rival'}</span>
+                                <span class="atlas-mono text-[9.5px] px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] ink-muted">${meta.ref}</span>
+                            </div>
+                        </div>
+                        <div class="text-[11px] font-bold ${isPinned ? 'ink-accent' : 'ink-primary'}">${meta.tag}</div>
+                        <p class="text-[11px] ink-secondary leading-snug">${meta.note}</p>
+                    </div>
+                `;
+            }).join('');
+
+            box.innerHTML = `
+                <div class="flex flex-wrap items-center justify-between gap-2 pb-2 hairline-b">
+                    <div>
+                        <h3 class="atlas-title font-bold text-sm ink-primary">Linkage Reference Ledger</h3>
+                        <p class="text-[11px] ink-muted">Every strand on the Power Web carries a cited <em>Sharn: City of Towers</em> explanation. Click any entry or strand to pin it.</p>
+                    </div>
+                    <span class="atlas-badge tone-accent text-[10.5px]">Showing ${sorted.length} of ${totalEdges.length} Cited Bonds${focusFac ? ` &middot; ${focusFac.name}` : ''}</span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${cardsHtml}</div>
+            `;
         }
 
         function renderPowerWeb() {
@@ -14962,6 +15204,7 @@
             const filterBar = document.getElementById('webFilterBar');
             const selBar = document.getElementById('webSelectedBar');
             if (!svg) return;
+            hideTooltip();
             const T = getThemeTokens();
 
             const filters = [
@@ -15094,11 +15337,41 @@
             const boromarSet = new Set(['boromar-clan', 'city-council', 'the-tyrants', 'the-aurum', 'daask', 'house-kundarak', 'house-orien', 'guardians-of-the-gate']);
             const shadowSet = new Set(['the-aurum', 'dreaming-dark', 'emerald-claw', 'lords-of-dust', 'children-of-winter', 'dragon-below', 'kings-citadel', 'silver-flame', 'house-tarkanan', 'house-deneith', 'house-cannith', 'sixty-families']);
 
+            // Build deduplicated canonical undirected edges
+            const seenEdges = new Set();
+            const edges = [];
+            FACTIONS.forEach(a => {
+                (a.allies || []).forEach(bid => {
+                    if (!FACTION_BY_ID[bid]) return;
+                    const pair = [a.id, bid].sort();
+                    const key = `${pair[0]}--${pair[1]}:ally`;
+                    if (!seenEdges.has(key)) {
+                        seenEdges.add(key);
+                        edges.push({ key, a: pair[0], b: pair[1], type: 'ally', meta: POWER_WEB_LINKS[key] || null });
+                    }
+                });
+                (a.rivals || []).forEach(bid => {
+                    if (!FACTION_BY_ID[bid]) return;
+                    const pair = [a.id, bid].sort();
+                    const key = `${pair[0]}--${pair[1]}:rival`;
+                    if (!seenEdges.has(key)) {
+                        seenEdges.add(key);
+                        edges.push({ key, a: pair[0], b: pair[1], type: 'rival', meta: POWER_WEB_LINKS[key] || null });
+                    }
+                });
+            });
+
             const focusId = state.webFocusId;
             const focusFac = focusId ? FACTION_BY_ID[focusId] : null;
+            const pinnedKey = state.webSelectedLink;
+            const pinnedEdgeObj = pinnedKey ? edges.find(ed => ed.key === pinnedKey) : null;
+            if (pinnedKey && !pinnedEdgeObj) state.webSelectedLink = null;
+
             const focusAllies = focusFac ? new Set(focusFac.allies || []) : null;
             const focusRivals = focusFac ? new Set(focusFac.rivals || []) : null;
-            const relatedSet = focusFac ? new Set([focusFac.id, ...(focusFac.allies || []), ...(focusFac.rivals || [])]) : null;
+            const relatedSet = focusFac
+                ? new Set([focusFac.id, ...(focusFac.allies || []), ...(focusFac.rivals || [])])
+                : (pinnedEdgeObj ? new Set([pinnedEdgeObj.a, pinnedEdgeObj.b]) : null);
 
             const isNodeRelevant = (f) => {
                 if (relatedSet && !relatedSet.has(f.id)) return false;
@@ -15107,36 +15380,53 @@
                 return true;
             };
 
-            // Build deduplicated undirected edges
+            const isEdgeFilterMatch = (ed) => {
+                if (state.webFilter === 'allies' && ed.type !== 'ally') return false;
+                if (state.webFilter === 'rivals' && ed.type !== 'rival') return false;
+                if (state.webFilter === 'boromar' && !(boromarSet.has(ed.a) && boromarSet.has(ed.b))) return false;
+                if (state.webFilter === 'shadow' && !(shadowSet.has(ed.a) && shadowSet.has(ed.b))) return false;
+                return true;
+            };
+
             const edgeGroup = el('g', {}, svg);
-            const seenEdges = new Set();
-            const edges = [];
-            FACTIONS.forEach(a => {
-                (a.allies || []).forEach(bid => {
-                    if (!FACTION_BY_ID[bid]) return;
-                    const key = [a.id, bid].sort().join('--') + ':ally';
-                    if (!seenEdges.has(key)) { seenEdges.add(key); edges.push({ a: a.id, b: bid, type: 'ally' }); }
-                });
-                (a.rivals || []).forEach(bid => {
-                    if (!FACTION_BY_ID[bid]) return;
-                    const key = [a.id, bid].sort().join('--') + ':rival';
-                    if (!seenEdges.has(key)) { seenEdges.add(key); edges.push({ a: a.id, b: bid, type: 'rival' }); }
-                });
-            });
+            const edgeHitGroup = el('g', {}, svg);
+            const nodeGroup = el('g', {}, svg);
+            const labelGroup = el('g', {}, svg);
 
             _webStateCache = { edgeEls: [], nodeEls: {}, pos, edges };
 
-            // Draw smooth gently-bowed web strands
+            const wireEdgeInteraction = (targetNode, ed, meta) => {
+                targetNode.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    selectWebLink(ed.key);
+                });
+                targetNode.addEventListener('mouseenter', (e) => {
+                    e.stopPropagation();
+                    highlightWebLink(ed.key);
+                    showLinkWebTooltip(ed, meta, e);
+                });
+                targetNode.addEventListener('mousemove', moveTooltip);
+                targetNode.addEventListener('mouseleave', () => {
+                    highlightWebLink(null);
+                    hideTooltip();
+                });
+            };
+
+            const activeLedgerEdges = [];
+
+            // Draw smooth bowed strands + hit paths + midpoint dots + reference pill labels
             edges.forEach((ed) => {
                 if (state.webFilter === 'allies' && ed.type !== 'ally') return;
                 if (state.webFilter === 'rivals' && ed.type !== 'rival') return;
                 const pa = pos[ed.a], pb = pos[ed.b];
                 if (!pa || !pb) return;
 
-                let active = true;
-                if (focusId) active = (ed.a === focusId || ed.b === focusId);
-                else if (state.webFilter === 'boromar') active = boromarSet.has(ed.a) && boromarSet.has(ed.b);
-                else if (state.webFilter === 'shadow') active = shadowSet.has(ed.a) && shadowSet.has(ed.b);
+                const isFilterActive = isEdgeFilterMatch(ed);
+                let active = isFilterActive;
+                if (pinnedEdgeObj) active = (ed.key === pinnedEdgeObj.key);
+                else if (focusId) active = (ed.a === focusId || ed.b === focusId);
+
+                if (active) activeLedgerEdges.push(ed);
 
                 const dx = pb.x - pa.x, dy = pb.y - pa.y;
                 const dist = Math.hypot(dx, dy) || 1;
@@ -15146,33 +15436,121 @@
                 const ctrlX = (pa.x + pb.x) / 2 + nx * bow;
                 const ctrlY = (pa.y + pb.y) / 2 + ny * bow;
                 const pathD = `M ${pa.x.toFixed(1)},${pa.y.toFixed(1)} Q ${ctrlX.toFixed(1)},${ctrlY.toFixed(1)} ${pb.x.toFixed(1)},${pb.y.toFixed(1)}`;
+                const midX = 0.25 * pa.x + 0.5 * ctrlX + 0.25 * pb.x;
+                const midY = 0.25 * pa.y + 0.5 * ctrlY + 0.25 * pb.y;
 
-                const baseOpacity = active ? (focusId ? 0.92 : (T.isDark ? 0.44 : 0.48)) : 0.08;
-                const baseWidth = active ? (focusId ? 2.4 : 1.5) : 0.8;
+                const isPinned = pinnedKey === ed.key;
+                const baseOpacity = isPinned ? 1 : (active ? (focusId ? 0.92 : (T.isDark ? 0.44 : 0.48)) : 0.08);
+                const baseWidth = isPinned ? 3.2 : (active ? (focusId ? 2.4 : 1.5) : 0.8);
+                const strokeCol = ed.type === 'ally' ? T.ally : T.rival;
+
                 const pathEl = el('path', {
                     d: pathD,
                     fill: 'none',
-                    stroke: ed.type === 'ally' ? T.ally : T.rival,
+                    stroke: strokeCol,
                     'stroke-width': baseWidth,
                     'stroke-dasharray': ed.type === 'rival' ? '5 4' : 'none',
                     'stroke-opacity': baseOpacity
                 }, edgeGroup);
 
-                _webStateCache.edgeEls.push({ el: pathEl, a: ed.a, b: ed.b, type: ed.type, baseOpacity, baseWidth });
+                const hitEl = el('path', {
+                    d: pathD,
+                    fill: 'none',
+                    stroke: 'transparent',
+                    'stroke-width': 14,
+                    class: 'web-edge-hit',
+                    'data-edge-key': ed.key,
+                    cursor: 'pointer'
+                }, edgeHitGroup);
+
+                const baseDotR = isPinned ? 5 : (active ? (focusId ? 4 : 3) : 2);
+                const baseDotOpacity = isPinned ? 1 : (active ? 0.72 : 0.14);
+                const midDot = el('circle', {
+                    cx: midX.toFixed(1),
+                    cy: midY.toFixed(1),
+                    r: baseDotR,
+                    fill: strokeCol,
+                    'fill-opacity': baseDotOpacity,
+                    stroke: isPinned ? T.accent : T.canvasBg,
+                    'stroke-width': isPinned ? 1.8 : 1,
+                    class: 'web-edge-hit',
+                    'data-edge-key': ed.key,
+                    cursor: 'pointer'
+                }, edgeHitGroup);
+
+                const meta = ed.meta || { tag: ed.type === 'ally' ? 'Allied Pact' : 'Active Rivalry', ref: 'SCoT', note: '' };
+                const baseLabelVisible = isPinned || (Boolean(focusId) && active);
+                const pillLabel = `${meta.tag} \u00B7 ${meta.ref.replace('SCoT ', '')}`;
+                const pillW = Math.min(208, Math.max(82, pillLabel.length * 4.25 + 22));
+                const labelG = el('g', {
+                    class: 'web-edge-pill',
+                    'data-edge-key': ed.key,
+                    cursor: 'pointer'
+                }, labelGroup);
+                if (!baseLabelVisible) labelG.style.display = 'none';
+
+                el('rect', {
+                    x: (midX - pillW / 2).toFixed(1),
+                    y: (midY - 9.2).toFixed(1),
+                    width: pillW.toFixed(1),
+                    height: 18.4,
+                    rx: 9.2,
+                    fill: isPinned ? T.cardFocusFill : T.cardFill,
+                    stroke: isPinned ? T.accent : strokeCol,
+                    'stroke-width': isPinned ? 1.8 : 1.1
+                }, labelG);
+                el('circle', {
+                    cx: (midX - pillW / 2 + 8.5).toFixed(1),
+                    cy: midY.toFixed(1),
+                    r: 2.7,
+                    fill: strokeCol
+                }, labelG);
+                const lt = el('text', {
+                    x: (midX - pillW / 2 + 14.5).toFixed(1),
+                    y: (midY + 2.9).toFixed(1),
+                    fill: T.textPrimary,
+                    'font-size': '8.2',
+                    'font-weight': isPinned ? '700' : '600'
+                }, labelG);
+                lt.textContent = pillLabel;
+
+                wireEdgeInteraction(hitEl, ed, meta);
+                wireEdgeInteraction(midDot, ed, meta);
+                wireEdgeInteraction(labelG, ed, meta);
+
+                _webStateCache.edgeEls.push({
+                    el: pathEl,
+                    hitEl,
+                    midDot,
+                    labelG,
+                    a: ed.a,
+                    b: ed.b,
+                    key: ed.key,
+                    type: ed.type,
+                    isFilterActive,
+                    baseOpacity,
+                    baseWidth,
+                    baseDotR,
+                    baseDotOpacity,
+                    baseLabelVisible,
+                    midX,
+                    midY,
+                    pillW
+                });
             });
 
             // Draw crisp architectural Pill Nodes inside canvas
-            const nodeGroup = el('g', {}, svg);
             FACTIONS.forEach(f => {
                 const p = pos[f.id];
                 if (!p) return;
                 const relevant = isNodeRelevant(f);
                 const isFocus = f.id === focusId;
+                const isPinnedEnd = pinnedEdgeObj ? (pinnedEdgeObj.a === f.id || pinnedEdgeObj.b === f.id) : false;
                 const isAllyRel = focusAllies ? focusAllies.has(f.id) : false;
                 const isRivalRel = focusRivals ? focusRivals.has(f.id) : false;
                 const baseOpacity = relevant ? 1 : 0.16;
 
-                const g = el('g', { class: 'web-node', opacity: baseOpacity }, nodeGroup);
+                const g = el('g', { class: 'web-node', opacity: baseOpacity, cursor: 'pointer' }, nodeGroup);
 
                 const labelText = f.name
                     .replace(' & ', '/')
@@ -15189,6 +15567,7 @@
                 let strokeCol = f.color + (T.isDark ? '99' : '77');
                 let strokeW = 1.3;
                 if (isFocus) { strokeCol = T.accent; strokeW = 2.2; }
+                else if (isPinnedEnd) { strokeCol = pinnedEdgeObj.type === 'ally' ? T.ally : T.rival; strokeW = 2.1; }
                 else if (isAllyRel) { strokeCol = T.ally; strokeW = 2.0; }
                 else if (isRivalRel) { strokeCol = T.rival; strokeW = 2.0; }
 
@@ -15198,7 +15577,7 @@
                     width: cardW,
                     height: cardH,
                     rx: 6,
-                    fill: isFocus ? T.cardFocusFill : T.cardFill,
+                    fill: (isFocus || isPinnedEnd) ? T.cardFocusFill : T.cardFill,
                     stroke: strokeCol,
                     'stroke-width': strokeW
                 }, g);
@@ -15215,11 +15594,10 @@
                     y: (p.y + 3.5).toFixed(1),
                     fill: isFocus ? T.accent : T.textPrimary,
                     'font-size': '10',
-                    'font-weight': isFocus ? '700' : '600'
+                    'font-weight': (isFocus || isPinnedEnd) ? '700' : '600'
                 }, g);
                 lbl.textContent = labelText;
 
-                // Tiny relation tag when locked
                 if (focusId && (isAllyRel || isRivalRel)) {
                     const tagCol = isAllyRel ? T.ally : T.rival;
                     el('rect', {
@@ -15238,32 +15616,66 @@
 
                 _webStateCache.nodeEls[f.id] = { g, card, baseOpacity, baseStroke: strokeCol };
 
-                g.addEventListener('click', () => focusWebFaction(f.id));
+                g.addEventListener('click', (e) => { e.stopPropagation(); focusWebFaction(f.id); });
                 g.addEventListener('mouseenter', (e) => { highlightWebNeighborhood(f.id); showFactionWebTooltip(f, e); });
-                g.addEventListener('mousemove', (e) => moveTooltip(e));
+                g.addEventListener('mousemove', moveTooltip);
                 g.addEventListener('mouseleave', () => { highlightWebNeighborhood(null); hideTooltip(); });
             });
 
-            // Footer Legend bar inside SVG
-            el('line', { x1: 410, y1: 760, x2: 442, y2: 760, stroke: T.ally, 'stroke-width': 2.5 }, svg);
-            const lt1 = el('text', { x: 448, y: 764, fill: T.allyText, 'font-size': '10.5', 'font-weight': '600' }, svg);
-            lt1.textContent = 'Solid = Allies & Patronage';
-            el('line', { x1: 625, y1: 760, x2: 657, y2: 760, stroke: T.rival, 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }, svg);
-            const lt2 = el('text', { x: 663, y: 764, fill: T.rivalText, 'font-size': '10.5', 'font-weight': '600' }, svg);
-            lt2.textContent = 'Dashed = Active Rivalries';
-            const lt3 = el('text', { x: 845, y: 764, fill: T.textMuted, 'font-size': '10', 'font-weight': '500' }, svg);
-            lt3.textContent = '(Hover any faction to isolate direct bonds)';
+            layoutVisibleWebLabels(_webStateCache.edgeEls);
 
-            // Focus summary strip above SVG
+            // Footer Legend bar inside SVG
+            el('line', { x1: 280, y1: 760, x2: 312, y2: 760, stroke: T.ally, 'stroke-width': 2.5 }, svg);
+            const lt1 = el('text', { x: 318, y: 764, fill: T.allyText, 'font-size': '10.5', 'font-weight': '600' }, svg);
+            lt1.textContent = 'Solid = Allies & Patronage';
+            el('line', { x1: 495, y1: 760, x2: 527, y2: 760, stroke: T.rival, 'stroke-width': 2.5, 'stroke-dasharray': '5 4' }, svg);
+            const lt2 = el('text', { x: 533, y: 764, fill: T.rivalText, 'font-size': '10.5', 'font-weight': '600' }, svg);
+            lt2.textContent = 'Dashed = Active Rivalries';
+            const lt3 = el('text', { x: 705, y: 764, fill: T.textMuted, 'font-size': '10', 'font-weight': '500' }, svg);
+            lt3.textContent = '(Hover or click any strand/midpoint dot for cited SCoT reference text)';
+
+            // Focus or Pinned-Link Summary Strip above SVG
             if (selBar) {
-                if (focusFac) {
+                if (pinnedEdgeObj && !focusFac) {
+                    const fa = FACTION_BY_ID[pinnedEdgeObj.a];
+                    const fb = FACTION_BY_ID[pinnedEdgeObj.b];
+                    const meta = pinnedEdgeObj.meta || { tag: 'Cited Linkage', ref: 'SCoT', note: '' };
+                    const isAlly = pinnedEdgeObj.type === 'ally';
+                    selBar.classList.remove('hidden');
+                    selBar.innerHTML = `
+                        <div class="space-y-1.5 w-full">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="atlas-badge ${isAlly ? 'tone-ok' : 'tone-danger'} uppercase text-[10px]">${isAlly ? 'Allied Bond' : 'Active Rivalry'}</span>
+                                    <button onclick="focusWebFaction('${fa.id}')" class="atlas-btn px-2 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full" style="background:${fa.color}"></span>${fa.name}
+                                    </button>
+                                    <span class="ink-muted">&harr;</span>
+                                    <button onclick="focusWebFaction('${fb.id}')" class="atlas-btn px-2 py-0.5 text-[11px] font-semibold inline-flex items-center gap-1.5">
+                                        <span class="w-2 h-2 rounded-full" style="background:${fb.color}"></span>${fb.name}
+                                    </button>
+                                    <span class="atlas-mono text-[10px] px-2 py-0.5 rounded bg-[var(--bg-subtle)] ink-accent font-semibold">${meta.ref}</span>
+                                </div>
+                                <button onclick="selectWebLink('${pinnedEdgeObj.key}')" class="atlas-btn px-2 py-0.5 text-[11px]">Unpin Bond &times;</button>
+                            </div>
+                            <div class="text-xs leading-relaxed ink-secondary">
+                                <strong class="ink-primary">${meta.tag}:</strong> ${meta.note}
+                            </div>
+                        </div>
+                    `;
+                } else if (focusFac) {
                     const hq = DISTRICT_BY_ID[focusFac.hqDistrictId];
-                    const allyBtns = (focusFac.allies || []).map(id => FACTION_BY_ID[id]).filter(Boolean).map(a =>
-                        `<button onclick="focusWebFaction('${a.id}')" class="atlas-badge tone-ok cursor-pointer hover:opacity-85">${a.name}</button>`
-                    ).join('');
-                    const rivalBtns = (focusFac.rivals || []).map(id => FACTION_BY_ID[id]).filter(Boolean).map(r =>
-                        `<button onclick="focusWebFaction('${r.id}')" class="atlas-badge tone-danger cursor-pointer hover:opacity-85">${r.name}</button>`
-                    ).join('');
+                    const allyBtns = (focusFac.allies || []).map(id => FACTION_BY_ID[id]).filter(Boolean).map(a => {
+                        const meta = getWebLinkMeta(focusFac.id, a.id, 'ally');
+                        const key = getWebLinkKey(focusFac.id, a.id, 'ally');
+                        return `<button onclick="selectWebLink('${key}')" title="${meta ? `${meta.tag} (${meta.ref})` : ''}" class="atlas-badge tone-ok cursor-pointer hover:opacity-85 text-left"><strong>${a.name}</strong>${meta ? ` &mdash; ${meta.tag} (${meta.ref})` : ''}</button>`;
+                    }).join('');
+                    const rivalBtns = (focusFac.rivals || []).map(id => FACTION_BY_ID[id]).filter(Boolean).map(r => {
+                        const meta = getWebLinkMeta(focusFac.id, r.id, 'rival');
+                        const key = getWebLinkKey(focusFac.id, r.id, 'rival');
+                        return `<button onclick="selectWebLink('${key}')" title="${meta ? `${meta.tag} (${meta.ref})` : ''}" class="atlas-badge tone-danger cursor-pointer hover:opacity-85 text-left"><strong>${r.name}</strong>${meta ? ` &mdash; ${meta.tag} (${meta.ref})` : ''}</button>`;
+                    }).join('');
+                    const pinMeta = pinnedEdgeObj ? (pinnedEdgeObj.meta || null) : null;
                     selBar.classList.remove('hidden');
                     selBar.innerHTML = `
                         <div class="space-y-1.5 w-full">
@@ -15278,8 +15690,9 @@
                             </div>
                             <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
                                 ${allyBtns ? `<span class="ink-ok font-semibold">Allies:</span> ${allyBtns}` : ''}
-                                ${rivalBtns ? `<span class="ink-danger font-semibold ml-1.5">Rivals:</span> ${rivalBtns}` : ''}
+                                ${rivalBtns ? `<span class="ink-danger font-semibold ml-1">Rivals:</span> ${rivalBtns}` : ''}
                             </div>
+                            ${pinMeta ? `<div class="pt-1.5 hairline-t text-[11px] ink-secondary"><strong class="ink-accent">${pinMeta.tag} (${pinMeta.ref}):</strong> ${pinMeta.note}</div>` : ''}
                         </div>
                     `;
                 } else {
@@ -15287,6 +15700,28 @@
                     selBar.innerHTML = '';
                 }
             }
+
+            renderWebLinkLedger(activeLedgerEdges, edges, focusFac);
+        }
+
+        function showLinkWebTooltip(ed, meta, e) {
+            const tip = document.getElementById('hoverTooltip');
+            if (!tip) return;
+            const fa = FACTION_BY_ID[ed.a];
+            const fb = FACTION_BY_ID[ed.b];
+            const isAlly = ed.type === 'ally';
+            tip.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-1">
+                    <span class="atlas-badge ${isAlly ? 'tone-ok' : 'tone-danger'} text-[9.5px] uppercase">${isAlly ? 'Alliance' : 'Rivalry'}</span>
+                    <span class="atlas-mono text-[9.5px] ink-muted">${meta ? meta.ref : 'SCoT'}</span>
+                </div>
+                <div class="text-[11px] font-semibold ink-primary leading-tight">${fa ? fa.name : ed.a} &harr; ${fb ? fb.name : ed.b}</div>
+                <div class="text-[11px] font-bold ink-accent mt-1">${meta ? meta.tag : (isAlly ? 'Allied Bond' : 'Rivalry')}</div>
+                ${meta && meta.note ? `<div class="text-[10.5px] ink-secondary leading-snug mt-1">${meta.note}</div>` : ''}
+                <div class="text-[9.5px] ink-muted mt-1.5 pt-1 hairline-t">Click strand to pin reference</div>
+            `;
+            tip.classList.remove('hidden');
+            moveTooltip(e);
         }
 
         function showFactionWebTooltip(f, e) {
@@ -15879,8 +16314,10 @@
         function moveTooltip(e) {
             const tip = document.getElementById('hoverTooltip');
             if (!tip || tip.classList.contains('hidden')) return;
-            const x = Math.min(window.innerWidth - 304, e.clientX + 14);
-            const y = Math.min(window.innerHeight - 130, e.clientY + 14);
+            const w = tip.offsetWidth || 290;
+            const h = tip.offsetHeight || 130;
+            const x = Math.max(8, Math.min(window.innerWidth - w - 12, e.clientX + 14));
+            const y = Math.max(8, Math.min(window.innerHeight - h - 12, e.clientY + 14));
             tip.style.left = `${x}px`;
             tip.style.top = `${y}px`;
         }
@@ -15888,6 +16325,37 @@
         function hideTooltip() {
             const tip = document.getElementById('hoverTooltip');
             if (tip) tip.classList.add('hidden');
+        }
+
+        function initTooltipGuards() {
+            ['elevationSvg', 'webSvg', 'metroSvg', 'mapSvg', 'viewElevation', 'viewWeb'].forEach(id => {
+                const node = document.getElementById(id);
+                if (!node) return;
+                node.addEventListener('mouseleave', hideTooltip);
+            });
+            ['viewElevation', 'viewWeb'].forEach(id => {
+                const sec = document.getElementById(id);
+                if (sec) sec.addEventListener('scroll', hideTooltip, { passive: true, capture: true });
+            });
+            window.addEventListener('scroll', hideTooltip, { passive: true, capture: true });
+            window.addEventListener('blur', hideTooltip);
+            if (document.documentElement) {
+                document.documentElement.addEventListener('mouseleave', hideTooltip);
+            }
+            document.addEventListener('pointerdown', hideTooltip, { capture: true });
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') hideTooltip();
+            });
+            ['elevationSvg', 'webSvg'].forEach(id => {
+                const svgEl = document.getElementById(id);
+                if (!svgEl) return;
+                svgEl.addEventListener('mousemove', (e) => {
+                    const tip = document.getElementById('hoverTooltip');
+                    if (!tip || tip.classList.contains('hidden')) return;
+                    const hit = e.target && e.target.closest ? e.target.closest('[data-district-id], .web-node, .web-edge-hit, .web-edge-pill') : null;
+                    if (!hit) hideTooltip();
+                });
+            });
         }
 
         /* =========================================================================
@@ -15911,12 +16379,21 @@
 
                 applyTheme(initTheme, false);
                 initKeyboardShortcuts();
+                initTooltipGuards();
 
                 const dParam = params.get('district');
                 if (dParam && DISTRICT_BY_ID[dParam]) {
                     state.selectedId = dParam;
                     state.selectedRegion = DISTRICT_BY_ID[dParam].region;
                     state.stratum = DISTRICT_BY_ID[dParam].stratum;
+                }
+                const fParam = params.get('faction') || params.get('webFocus');
+                if (fParam && FACTION_BY_ID[fParam]) {
+                    state.webFocusId = fParam;
+                }
+                const lParam = params.get('link');
+                if (lParam && POWER_WEB_LINKS[lParam]) {
+                    state.webSelectedLink = lParam;
                 }
 
                 buildLocationIndex();
