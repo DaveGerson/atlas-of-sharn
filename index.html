@@ -738,20 +738,20 @@
                                 Skyline Cutaway &mdash; Vertical Cross-Section of Sharn
                             </h2>
                             <p class="text-[11px] ink-muted mt-0.5">
-                                Architectural profile across all 5 plateaus, floating Skyway clouds, Cliffside wharves, City of the Dead &amp; volcanic Cogs. Click any Ward chamber to inspect its districts.
+                                Architectural profile across all 20 Wards and all 97 districts &mdash; Skyway clouds, five terraced plateaus, Cliffside docks, City of the Dead &amp; volcanic Cogs. Click any district chip to inspect it.
                             </p>
                         </div>
                         <div id="elevationOverlayBar" class="flex flex-wrap items-center gap-1.5"></div>
                     </div>
                     <div id="elevationStatsBar" class="atlas-card px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] ink-secondary"></div>
                     <div class="w-full overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]" style="box-shadow: var(--shadow-sm);">
-                        <svg id="elevationSvg" viewBox="0 0 1320 760" class="w-full min-w-[980px] h-auto block"></svg>
+                        <svg id="elevationSvg" viewBox="0 0 1420 990" class="w-full min-w-[820px] h-auto block"></svg>
                     </div>
                 </div>
             </section>
 
             <!-- Floating Hover Tooltip -->
-            <div id="hoverTooltip" class="hidden fixed z-50 pointer-events-none atlas-panel px-3 py-2 text-xs max-w-[260px]"></div>
+            <div id="hoverTooltip" class="hidden fixed z-50 pointer-events-none atlas-panel px-3 py-2 text-xs max-w-[290px]"></div>
         </main>
 
         <!-- ==================== RIGHT GAZETTEER & COMPLETE DIRECTORY DRAWER ==================== -->
@@ -4776,6 +4776,109 @@
                             ],
                             "loreNotes": "Originally the Gate of Galifar before Breland's Independence; dominated by a titanic bronze statue of Queen Wroann and bustling overland caravan inns."
                   }
+        };
+
+        /* =========================================================================
+           2B. DISTRICT SYNTHESIS BLURBS (ALL 97 DISTRICTS — CANONICAL 1-PARAGRAPH)
+           ========================================================================= */
+        const DISTRICT_BLURBS = {
+            "azure": "Floating high above the towers atop spell-hardened indigo cloudbanks, Azure gathers the private palatial estates and rarefied dining rooms of Sharn's wealthiest families. Private aerial terraces stable prized griffons and hippogriffs, while Cloudpool Park forms an icy garden straddling the border with Brilliant. Diners debate whether owner Ravvan Mollac at the Azure Gateway Restaurant is a doppelganger while savoring Thrane steaks and Aundairian pasta.",
+            "brilliant": "Brilliant forms the social crown of Skyway, anchored by ancestral Tain Manor where matriarch Lady Celyria ir'Tain hosts the coveted monthly Tain Gala. Nearby, Skyway Councilor Evix ir'Marasha draws waiting lists to the panoramic Celestial Vista while Kathya Morn hides a secret double life behind the spicy Brelish kitchen of the Cloud Dragon. Beneath cloud-moorings, heir Hass ir'Tain quietly backs anti-monarchy schemers testing King Boranel's rule.",
+            "highest-towers": "Rising as Sharn's civic summit, Highest Towers houses the open colonnades of Sun Tower, where the seventeen-member City Council meets beneath Lord Mayor Cathan ir'Demell's offices. Across high skybridges, Vasha Tower seals property deeds and registry rolls inside the windowless City Archive while airships moor atop Lyrandar Tower. Beside Baron Merrix d'Cannith's upper workshops in Cannith Tower, winged messengers weave through brisk capitol air traffic.",
+            "korranath": "Anchored by a soaring white-stone temple inlaid with gold and platinum veins, Korranath serves as Breland's fortified financial vault and House Kundarak's principal Sharn bank. Director Daphanë d'Kundarak guards iron-golem-watched subterranean treasuries, flanked by five major banking houses and thirty moneychangers. Nearby rises Platinum Concord schemer Kalphan Riak's austere manor, linking noble capital directly to upper commerce.",
+            "korran-thiven": "Paired with neighboring Korranath as Upper Central's twin finance corridor, Korran-Thiven concentrates five banks and thirty guarded currency brokerages behind tight hired security. House Deneith Blademarks and House Sivis scribes protect high-stakes ventures, while sharp-tongued socialite Hendra ir'Kavay hosts scholars and explorers at her salon. Here too stands Lord Boroman ir'Dayne's Wayfinder Foundation, backing expeditions to distant Xen'drik.",
+            "mithral-tower": "Gleaming with pale stone and fine mithral filigree, Mithral Tower stacks sweeping multi-story penthouses rather than open lawns for Sharn's wealthy Sixty Families. Residences climb vertically along upper Calsin Tower overlooking the bustle of Highest Towers next door. From his imposing estate here, Upper Central Councilor Javan Tomollan—an astute former House Lyrandar trade negotiator—fiercely guards upper-ward privileges.",
+            "platinum-heights": "Platinum Heights marks the pinnacle of Sharn's luxury retail, crowning the Tower of Gold above Tradefair and North Towers. Collectors crowd Aurum broker Kalphan Riak's Aurora Gallery auctions for rare curiosities while wealthy envoys book velvet suites at the Gray Dragon Inn. Down gilded corridors, third-generation chef Jaetha Sannid pairs fiery Brelish cuisine with Karrnathi sausage, Mrorian stew, and prized Aerenal vintages.",
+            "skysedge-park": "Balancing deep beds of imported earth atop towering masonry shafts, Skysedge Park suspends lawns, shade trees, and reflecting pools high along Central's rim. Enchanted quiet wards hush the city's roar around Carosten Park and the Gatekeeper druids' sanctuary, drawing hundreds of Eldeen Reaches immigrants. Beneath a colossal iron monument stands the quiet estate of bicentennial Brelish war hero Lord Kellas ir'Moran.",
+            "ambassador-towers": "Chartered Upper Class despite its Middle Central altitude, Ambassador Towers lines carpeted diplomatic plazas with eleven foreign missions from Aerenal and Riedra to Cyre and the Five Nations. Farhaven Tower shelters the Brelish Museum of Fine Art's Galifar halls alongside Athania's high-society agency trading discreet secrets. Across the concourse, fortress-heavy Andith Tower houses both the City Prison and the King's Citadel.",
+            "dava-gate": "Lined with quiet suites rather than bright retail fronts, Dava Gate houses Sharn's barristers, contract scribes, accountants, sages, and architects along middle Calsin Tower. Within its tranquil chambers, an entire floor unexpectedly pairs animal trainers, stables, mews, kennels, and veterinarians under one roof. A few careful questions among its courteous notaries quickly link visitors to almost any licensed specialist in the metropolis.",
+            "dragon-towers": "Commanding Middle Central's skybridges as embassies for all twelve Dragonmarked Houses, Dragon Towers links twenty trade guildhalls to granite bastions led by Cannith, Sivis, Lyrandar, and a three-tower Tharashk complex. Retained kin petition here for credit letters, airship berths, and Kava Velderan's Globe Information Agency. Hidden calmly among those lawful gates stands an unassuming manor masking Thora Tavin's aberrant-marked House Tarkanan HQ.",
+            "sovereign-towers": "Ten monumental temples of the Sovereign Host and Church of the Silver Flame fill Sovereign Towers with competing chimes and clouds of sweet incense. High Priest Phthaso Mogan leads grand seasonal rites inside the open Pavilion of the Host, contrasting sharply with cold stone ceremony inside Archierophant Ythana Morr's Cathedral of the Cleansing Flame. Unlike earnest High Hope in Northedge, architectural pomp here frequently disguises bitter clerical politics.",
+            "sword-point": "Five battlement-linked towers and an open half-mile-high drill deck form Sword Point, central headquarters for 504 Sharn Watch officers and its stern Temple of Dol Arrah. Because ambitious Commander Belew Yorgan courts City Council favor, most patrols cluster inside prosperous Upper and Middle Central streets. Lower Central and peaceful Northedge consequently see far thinner regular backing from his garrison.",
+            "tradefair": "Occupying the middle levels of the Tower of Gold, Tradefair stands as Sharn's busiest respectable open-air market, laid out along wide, orderly pedestrian aisles. Merchants gladly pay one galifar for a daily booth—far above Dura's cheap Bazaar—guaranteeing reliable metalwork, House Cannith repairs, and contract mediation beside the Temple of Kol Korran. Honest shoppers browse quality cloth, crafts, and imports here throughout daylight hours.",
+            "boldreis-hearth": "Boldrei's Hearth packs more budget and mid-tier inns than any other Central district, lodging clerks, factors, and frugal envoys directly beneath Ambassador Towers. Scores of friendly hostels cluster around twin shrines of Boldrei and the Silver Flame where travel-worn visitors rest without upper-ward prices. Behind art-hung hallways at Marquan's Rooms for Let, grumpy dwarf Kielsten Marquan secretly runs a lethal back-room cult for Radiant Idol Zotharr.",
+            "granite-halls": "Built around the base of House Cannith's tower, Granite Halls mixes Fabricators' Guild smithies with independent sculptors, painters, metalworkers, and bold specialty shops. Lower Central Councilor Sava Kharisa curates progressive exhibits inside Sava's Gallery, turning this bustling trade floor into an outspoken hub for common citizens and republican ideals. Compared to bookish North Towers nearby, Granite Halls bursts with visual craft and galleries.",
+            "myshan-gardens": "Orderly rings of townhouses gather around peaceful inner plazas inside Myshan Gardens, offering surprisingly quiet living right in downtown Lower Central. Modest rents attract young artists, political radicals, and nonconformist thinkers within an easy stroll of Sava's Gallery and Olladra's Kitchen. Though sharing a layout with Vallia Towers across the ward, Myshan Gardens hums with youthful creative ferment.",
+            "north-towers": "Anchored along the ground levels of the Tower of Gold beneath Tradefair and Platinum Heights, North Towers shelters more bookstores than anywhere in Sharn outside Morgrave University. Secondhand tome merchants, arcane binders, mapmakers, and quiet curio dealers pack stone arcades anchored by a serene Temple of Aureon. Frugal scholars routinely comb its narrow shelves for lost Brelish pamphlets and affordable field guides.",
+            "olladras-kitchen": "Warm hearth smoke and spiced sauces drift down Olladra's Kitchen, a subdued restaurant quarter feeding downtown clerks, Watch veterans, and earnest ideologues without dockside brawling. Beneath Skysedge Tower's base sits Ellfate's Eatery, serving hearty signature omelets alongside fervent anti-monarchy arguments that echo Aurum rhetoric in name only. Around a welcoming Temple of Olladra, late-night diners linger over cider and debate.",
+            "vallia-towers": "Stretching along the base of Calsin Tower beneath Dava Gate, Vallia Towers houses steady civil servants, shop clerks, artists, and one of Central Plateau's largest half-elf communities. Identical in townhome geometry to Myshan Gardens across Lower Central, its clean lanes sit moments from Boldrei's Hearth hostels. Working families and quiet nonconformists preserve a neighborly, peaceful pace beneath Sharn's towering downtown.",
+            "clifftop": "Founded 150 years ago by dwarf pioneer Shekkal Korranor, Clifftop anchors Sharn's honorable Xen'drik explorers in fierce rivalry with Tavick's cynical Deathsgate Guild. Crews trade expedition notes at Hascal d'Ghallanda's trophy-lined Drunken Dragon, save five percent at Mystic Market, or dine beside beast-healers and Kurala d'Jorasco. White marble arches shelter Esoteric Order wizards, expelled seer Kestia's Augury, and Caerlyn's flamboyant Valenar sellswords.",
+            "daggerwatch": "Stern stone fortresses make Daggerwatch the Watch's primary stronghold above chaotic Dura, stationing six hundred officers inside Daggerwatch Garrison alongside the Goldwing unit's twenty-five aerial hippogriffs. Nearby Talain Garrison reinforces Upper Dura with fortified walls, Redcloak detachments, and Commander Lian Halamar's Blackened Book investigators. Off-duty Brelish troops fill The Gold and White tavern, glaring frostily at foreign military coats.",
+            "highhold": "Settled by proud immigrants from the Mror Holds rather than native Brelish dwarves, Highhold carves rugged stone halls along Upper Dura's rim. House Kundarak and Sivis outposts anchor guild commerce beside Hellien Clamas Clebdecher's sought-after glamerweave atelier, while Moraggan's lounge pours potent Mror stout behind soundproofed doors. Beneath dwarven solidarity, Councilor Borian Haldorak discreetly advances Gold Concord schemes for the Aurum.",
+            "highwater": "Tidy townhouses and walled stone estates make Highwater the cleanest affluent address in Dura, shared by respectable merchant clans and wealthy Boromar patriarchs. Climbing upward from Broken Arch and Oldkeep, House Vadalis's Pegasus Spire stables winged mounts for the Highwater Wind Guard and the annual Race of Eight Winds. Well-paid guards help insulate its upper-tier terraces from Middle Dura's rowdy sprawl.",
+            "hopes-peak": "Crowned by the sunlit golden facade of the Citadel of the Sun, Hope's Peak overlooks the Dagger River with rival temples of Dol Arrah, the Host, and the Silver Flame. Cleric Aerela Tal tends three prophetic golden griffons atop its sky-garden, while master chef Halean Doss plates single-course Brelish feasts inside acclaimed Olladra's Arms. Practical local priests trade dependable blessings and healing here to generous temple patrons.",
+            "overlook": "Rows of plain granite residential towers crowd Overlook's cliffside with Sharn's largest Adaran and kalashtar community, making up roughly a third of its residents. By day monastic master Selkatari and night sage Hanamelk lead training at The Gathering Light, while frail visionary Havakhad keeps Sarlonan incense burning at the Shrine of il-Yannah. Discreet guides occasionally reveal hidden Hilatashka, ladling spiced vegetarian soups for six copper crowns.",
+            "redstone": "Carved within the last two centuries from ruddy Cyran Rose Quarry marble and red granite, Redstone gives honest Dura merchants a safer commercial haven nearly twice Granite Halls' size. Two banks—Kundarak and the Sixty Families' Lorrean Bank—fund bakers, textilers, and glassworks alongside a Vadalis rooftop gargoyle courier station. Respectable shopkeepers built here explicitly to escape corruption and crowding inside The Bazaar below.",
+            "the-bazaar": "Spilling down Mason's Tower behind cheap daily booths licensed for three copper crowns, The Bazaar roars as Sharn's largest and most chaotic open-air marketplace. Bribe-ready Watch patrols overlook Vundry's Boromar-friendly pawnshop and Gellis Candar's secret Keeper shrine while Caerlyn's Valenar mercenaries camp beside endless stalls. From legal spices to illicit Xen'drik relics, virtually anything moves beneath its canvas awnings.",
+            "broken-arch": "Once Sharn's proudest residential jewel built by Barchan ir'Tyran alongside Hestian ir'Tain, Broken Arch still preserves faded stone manors straddling Pegasus Spire. After House ir'Tyran rebelled against King Galifar the Dark and suffered banishment, superstition lingered over the cracked archway and Council maintenance dried up. Today striving merchant households endure sparse Watch rounds and extortion pressure rising from Lower Dura Daask thugs.",
+            "hareths-folly": "Rising around mad architect Hareth ir'Talan's ancient Hollow Tower, Hareth's Folly packs dice rooms, fighting alleys, and aerial skyblade sports beneath glowing lantern bridges. Every 23 Lharvion, contenders launch and finish the citywide Race of Eight Winds here—where Councilor Hruit once piloted a giant owl for The Bazaar. Down the lane, ex-jockey Lat Horasca, Ghallanda host Kela, and ogre bouncer Korrla pack continual-flame tables at The King of Fire.",
+            "rattlestone": "Cramped, trembling granite apartments in Rattlestone pack hundreds of Bazaar porters, hawkers, and day laborers right above the cliff drop to Lower Dura. Clannish Watch squads drawn from neighborhood blocks fiercely guard locals yet happily ignore cutpurses fleecing lost strangers. Sitting directly along a fractured turf border, its dark alleys frequently erupt in sudden crossfire between Boromar halflings and invading Daask enforcers.",
+            "stormhold": "Thick, fortress-walled stone townhomes give Stormhold stubborn Middle Dura resilience, originally constructed by Breland's early founding merchant families. Redstone supervisors, Clifftop solicitors, and lingering branches of the Sixty Families still guard cramped but sturdy deeds behind iron-barred shutters. Unwilling to rely solely on corruptible Ward patrols, residents hire House Deneith mercenaries to turn back creeping Lower Dura street violence.",
+            "tumbledown": "Mildewed stone warrens and patched timber extensions shelter Middle Dura's poorest laborers inside precarious Tumbledown. Although occasional Daggerwatch rounds still keep street life slightly steadier than the lawless slums below, despair and grime stain nearly every landing. Recently, ferocious gnoll leader Caasht fortified an open Daask dreamlily den in these honeycombed flats—brazenly taunting old Boromar bosses nearby.",
+            "underlook": "Packed with low-key inns for peddlers, crews, and travelers avoiding questions near The Bazaar, Underlook centers on poet-chef Keslo d'Ghallanda's triple-winged Ghallanda Hall—guarded by halfling barbarians and clawfoot dinosaurs. Nearby shadows shelter Information Acquisition, called Lhash'ta'raak in Orcish, where half-orc Kalaash'arrna runs four unmarked Tharashk operatives who shadow marks relentlessly across Dura without betraying clients.",
+            "callestan": "Hung in perpetual fog around the bend of Mason's Tower, Callestan pulses as Sharn's premier neutral underworld crossroads where all four major syndicates brush past one another. House Ghallanda host Eranna runs the cozy Broken Anvil beside doppelganger inn The Cracked Mirror—whose cellar conceals a Keeper shrine for The Tyrants. Meanwhile, dreamlily parlor Silvermist fronts Councilor Ilyra Boromar's war against Daask raiders.",
+            "fallen": "Called Godsgate until wartime saboteurs shattered the mile-high Glass Tower on 9 Olarune 918 YK, Fallen lies abandoned by Watch patrols amid jagged crystal ruins and crushed temples. Feral scavengers known as ravers—joined by troubled wretches quietly dumped here by city magistrates—hunt through the darkened rubble. Inside dust-choked Blackstone Church alone stands serene half-elf healer Faela, tending wounded outcasts with quiet mercy.",
+            "gate-of-gold": "Long ago looted of every strip of ornamental gold plate, the ancient monumental arch above Gate of Gold now looms over one of Lower Dura's bleakest tenement slums. Old founders' estates have been fractured into crowded damp warrens filled with lean dock hands, petty burglars, and hungry day laborers. With Watch protection scarce and street misery sharp, strangers rarely keep coin purses intact past dusk.",
+            "malleons-gate": "Rooted atop goblin slave vaults dug by Malleon the Reaver a millennium ago, Malleon's Gate shakes with forge clamor, rats, and harsh street markets where no City Watch badge enters. Native city-goblins collide daily with freshly arrived Darguun Ja'khor mercenaries operating from Bloodstone Inn beneath statues of idealized goblinoid Sovereigns. Droaamite medusa Gasslak keeps brutal order near his Mockery shrine, petrifying rioters into stone warning posts.",
+            "oldkeep": "When Sharn's Watch abandoned Lower Dura's early guardhouses for Upper Dura's Daggerwatch, sharp landlords converted the old Keep and base of Pegasus Spire into grim tenement flats for dock workers. Behind quiet stone walls, nearly every merchant trade here runs contraband—fencing, dreamlily, burglary kits, or illicit dragon's blood. Fearing surgical Droaamite raids out of the Cogs, Boromar lieutenants station hired House Deneith guards nearby.",
+            "precarious": "Hugging Dura's sea-facing precipice where arcane cranes swing deepwater freight upward off Cliffside piers, Precarious packs seventy cavernous warehouses behind its busy Skydocks Tariff Office. Bribe-focused Watch patrols guard customs ledgers alongside five iron-warded Kundarak high-security vaults while ignoring petty crime. Quietly walled inside lies Sarlonan enclave Dar San, fiercely temperate and secretly steered by Inspired sleeper Hamatash.",
+            "the-stores": "Sitting farther back from the cliffside cranes behind Precarious, The Stores concentrates fifty shadowy warehouses without heavy Skydocks foot traffic. Because Watch captains keep nearly every badge guarding profitable coastal cranes next door, interior corridors here stay dim and chronically under-patrolled. Smuggling crews and Boromar halfling fences rely heavily on its overlooked loading bays to slip untaxed cargo inland.",
+            "deniyas": "Affectionately called Little Zilargo, Den'iyas reshapes upper Kashik Tower into gnome-scaled plazas, tailors' ateliers, and polite whispering diplomacy hubs. Sharp-tongued impressario Kessler packs Khavish Theater with biting farces mocking both Brelish elites and Zil spies, while Councilor Thurik Davandi stitches fine glamerweave robes for wealthy patrons. Behind velvet fitting rooms, Davandi quietly trades blackmail through Trust and Boromar channels.",
+            "ivy-towers": "Surrounding the approaches to Morgrave University, Ivy Towers lines orderly residential blocks with clean stone townhouses favored by lecturers, well-off students, and working artists. Though ranked Middle Class in housing stock inside prosperous Upper Menthis, quiet streets here benefit fully from heavy 450-guard Menthis Watch patrols. Academic families prize its calm study atmosphere just a brief skybridge walk from morning lectures.",
+            "university-district": "Crowned by Lareth Hall's gilded dome and five slender towers, Morgrave University stands as Khorvaire's flamboyant hub of Xen'drik exploration, arcane lore, and journalism via the Sharn Inquisitive. Sphinx oracle Flamewind nests above Dezina Museum, Aureon's Great Hall, and Shava House—where friendly scholar Dala Arand conceals Emerald Claw loyalty. Beside Kavarrah Concert Hall and the Opera House, warforged bard Sonnet leads experimental stagecraft at Art Temple.",
+            "platinate": "One of Menthis's quietest residential crowns, Platinate packs heavily guarded upper-tier penthouses owned by wealthy theater investors, patron lords, and senior Morgrave scholars. Private liveried guards keep broad walkways hushed and virtually empty of street peddlers or loud tavern traffic. Whenever residents wish for fine jewelry, rare maps, or orchid-terrace dining, they stroll across short bridges straight into Seventh Tower.",
+            "seventh-tower": "Crowned by fragrant Galdin's Garden plating fine Brelish dishes beside rare ocean vistas, Seventh Tower anchors Menthis's luxury boutique trade along upper Thurias Tower. Beneath its crest stretches Little Xen'drik, where six cutthroat antiquities houses—Mekdall, Echoes of the Past, Window on Yesterday, Postar's, Cloud, and Doiran—bid fiercely for expedition finds. Whispering collectors watch Echoes owner Haga Wissel closely for suspected Tarkanan ties.",
+            "cassan-bridge": "Spanning the busy middle shafts of Thurias Tower, Cassan Bridge links ordinary Middle Menthis retail stalls with a distinctive community of immigrants from the Shadow Marches. Marcher stylings, exotic swamp spices, carved fetishes, and bustling shops flank a serene Gatekeeper druidic shrine and busy Temple of Onatar. Commuters hurry daily across its bridges between Seventh Tower's galleries above and Downstairs' lively taverns below.",
+            "everbright": "Glowing relentlessly under enchanted everbright lanterns along Dalannan Tower, Everbright stands as Sharn's sole dedicated magic district—offering eight legal arcane outfitters and twenty veteran spellcasters for hire. Wealthy explorers readily buy or trade partially spent magic gear from law-abiding shopkeepers holding Upper Class poise in Middle Menthis. Yet behind a darkened alley lies secret Shadow worship led by necromancer Thalanna.",
+            "little-plains": "Open exterior ledges and low-ceilinged tower walkways transform Little Plains into an airy nomadic enclave of Talenta Plains halflings right in Middle Menthis. Shared stables tether fastieth mounts and keen clawfoot dinosaurs beside cliffside soarways for pteranodon riders honoring Boldrei and Balinor. Despite a humble working-class standing, Little Plains commands major city pull through Boromar kin and Middle Menthis Councilor Caskar Halavik.",
+            "smoky-towers": "Climbing cleanly through middle Kashik Tower, Smoky Towers anchors Sharn's respectable middle-class playhouses between raucous Torchfire below and Kavarrah Concert Hall above. Audiences pack the resonant three-hundred-seat Atrium, nostalgic Classic Theater, Mizano Rupa's, Thovanic Hall, and Amman Todav's Starfire Dragon dinner theater. Offstage, homesick Cyran exiles gather along quiet streets closely watched by Citadel spies hunting secession plots.",
+            "warden-towers": "Fortified stone keeps garrison the 450 Sharn Watch officers guarding Menthis Plateau around the clock from Warden Towers—distinct from City of the Dead's lone northern obelisk. Many industrious Lhazaar immigrant families settle near the barracks, sending recruits steadily into Watch patrols. Down the lane, independent Tharashk inquisitive Thuranne d'Velderan parlay tight garrison friendships into high-stakes case leads despite House disapproval.",
+            "center-bridge": "Resting across the lower footings of Dalannan and Breland Towers, Center Bridge preserves calm middle-class family townhomes directly inside noisy Lower Menthis. Theater stagehands, modest clerks, and steady longtime homeowners hold peaceful stoops right between Torchfire's bright stages and Downstairs' dawn-closing alehouses. Strong neighborly resolve keeps rowdy late-night crowds out without costing Upper Menthis rents.",
+            "downstairs": "Drowsy under afternoon sunlight, Downstairs erupts at sundown around Thurias Tower's base as 145 inns and taverns open wide until dawn. Along its stone tavern strip, ex-Lhazaar skipper Ulfen Marcrot serves Khorvaire's finest seafood at The Four Sails beside homesick sailor crews. Unexpectedly rising amid the roar stands the thousand-seat Diamond Theater, where acclaimed playwright Luca Syara stages searing Last War tragedies.",
+            "firelight": "Glowingly distinct from perilous Sharn's Welcome and treacherous Dragoneyes, Firelight thrives as Sharn's tightly policed, socially accepted red-light quarter beneath red lanterns. Councilor Savia Potellas manages its premier changeling-run bordello for discreet Upper Central guests, while Fasha Yask layers lethal runes atop Lucky Nines Casino. Only tavern rumors reveal tonight's hidden venue for shifter Hoas Junter's blood-sport pit, the Burning Ring.",
+            "forgelight-towers": "Sharing Lower Menthis alongside Center Bridge as a stubbornly respectable Middle Class island, Forgelight Towers houses careful longtime families and hardworking Lhazaar immigrants. Heavy stone blocks hold out most late-night theater and casino commotion even more reliably than Center Bridge next door. Conservative older residents publicly tut at Lower Menthis vice by noon—before quietly slipping toward Torchfire seats after dark.",
+            "torchfire": "Pulse of rowdy budget entertainment at the bottom of Kashik Tower, Torchfire crowds nine loud theaters and bustling cheap inns along smoke-hazed midnight bridges. Crowds stomp and roar at Ten Torches Theater's racy musical comedies while hungry stage hopefuls audition beside half-orc innovator Gailan Uthran's original dinner theater, Gailan's. After curtain falls, tavern whispers point gamblers toward tonight's secret Burning Ring pit.",
+            "crystal-bridge": "Walls wrapped in luminous glass and translucent crysteel scatter bright daylight rainbows across quiet Crystal Bridge terraces. Sprawling manor estates harbor refined collectors including gem-loving Aurum member Haras Kant and music philanthropist Ilia Merith behind towering garden hedges. Because Sword Point's Watch garrison largely leaves Northedge alone, wealthy owners rely heavily on attentive private guards and household wards.",
+            "oak-towers": "Winding smoothly around upper Nowen Tower in sweeping bronze-and-densewood lines echoing neighboring Shae Lias, Oak Towers blends forest grace with Upper Northedge privilege. Quiet, leafy avenues guard sprawling aristocratic estates monitored by private retainers and a House Vadalis gargoyle courier perch. Rising highest stands Stormwind Keep, House Lyrandar trade minister Dantian d'Lyrandar's sumptuous densewood seat for elite gatherings.",
+            "shae-lias": "Fragrant with living bronzewood and quiet incense, Shae Lias gathers most of Sharn's elves onto meditative orchard balconies faithful to Aerenal's Undying Court. Priest Mayne Jhaelian preserves deceased Aereni for voyage home inside The Gates of Passage, Tanar Mendyrian shapes darkwood arms at Silver Bough, and Councilor Maza Thadian hosts diners at treetop Oaks. Jaded aristocrats even sip mild toxins beside necromancers at apothecary tavern Nightshade.",
+            "high-hope": "Spurning Sovereign Towers' cold gilt pomp for genuine neighborhood faith, High Hope clusters sincere Host, Onatar, and Boldrei sanctuaries inside spotless Middle Northedge towers. At Daca's Watch, saintly gnome elder Daca sits beside her twelve-foot densewood pillar calming troubled souls and advising Councilor Doran Cantar. Across the way, incorrupt Flamebearer Mazin Tana holds underfunded Coldflame Keep with eight faithful templars.",
+            "holdfast": "Founded centuries before Mror immigrants built Upper Dura's Highhold, Holdfast stays nearly ninety percent Brelish-born dwarf, proud of stone lines shaped under early Galifar. Veteran smiths and armorers forge gear for the Sharn Watch and supervise Cogs crews, happily granting fellow Brelish kin a friendly courtesy smithy discount. Honest and rooted, Holdfast keeps polite distance from Highhold's flashier clans.",
+            "oakbridge": "Curving warmly along middle Nowen Tower beneath Oak Towers, Oakbridge thrives as Sharn's friendliest middle-class suburban quarter of polished densewood homes. Tidy bridges and sunlit balconies ring with neighborly warmth, led by welcoming baker Jolan Milana, seamstress Sarina, and their lively family at Bright Wind. Life moves so serenely here that even a single neighbor vanishing stirs quiet alarm across every stoop.",
+            "longstairs": "Wrapped in long exterior stone staircases ascending plain, scrupulously maintained residential shafts, Longstairs houses honest human laborers, dwarven crafters, and modest magewrights across Lower Northedge. Tight-knit blocks take quiet pride in keeping their modest halls tidy far from Lower Dura gang violence. Whenever rowdy troublemakers attempt bullying on these steps, neighbors band together instantaneously to toss them clear.",
+            "north-market": "Time-worn cobbles and ancient towers anchor North Market, Northedge's lone market plaza where three silver sovereigns license stalls bursting every Far and Sar with rural cloth and Councilor Shassa Tarr's weavers. Large shifter crowds pack Leara's bearskin-draped Bear's Rest and The Rat's Nest—carefully skirting the Shrine of Fathen the Martyr. Where wererats tore Fathen apart in 832 YK, Flamebearer Kaira Faine's silver altar still stings lycanthropes.",
+            "stoneyard": "Cradling the lower tiers of Nowen Tower beneath orchard balconies and shared greenspace, Stoneyard joins North Market as heart of Northedge's dense shifter community. Agile youths sprint across branch-lined courtyards playing hard-fought games of hrazhak along lofty railings. Quietly tending injuries and tree health throughout the quarter walks Gatekeeper druid Teln, passing discreet threat alerts up toward Skysedge Park.",
+            "copper-arch": "Entered beneath a towering patinated copper span, Copper Arch blends high-tier lawyers and luxury artisans—Magical Pigments art, Transmutation beauty magic, and Wyredd's rare wines—with fortified House Deneith power. One hundred elite Blademark mercenaries share Watch arrest authority to enforce Upper Tavick's strict permit laws. Hidden quietly behind the garrison stands an exclusive manor where Sharn-born Deneith heirs train secretly in psionics.",
+            "dalans-refuge": "Insulated behind Upper Tavick's steep arms and attire bylaws, Dalan's Refuge stretches through pristine avenues ringed with marble heroes and fountains throwing shimmering rainbow illusions into the air. Nearly rivaling Ocean View in grandeur, its proud manors house isolationist merchants and senior politicians wary of every newcomer. Purchasing a deed here demands collecting a formal endorsement petition from twenty-five sitting residents.",
+            "ocean-view": "Broad coastal views of the Hilt and exclusive Lavalla Park gardens make Ocean View Sharn's haughtiest address—gated by rigid dress permits and thirty-signature deed petitions. Behind stone walls carved with false blind-window frames sits ancient The Gray House, inherited across centuries by Karrnathi elites. Within waits Crimson Monastery vampire Lady Jesel Tarra'az, crafting weapons for Emerald Claw couriers slipping up from Graywall.",
+            "pinnacle": "Gleaming white stone spires give Pinnacle the stately polish of a second Sovereign Towers, where well-dressed chapels auction prominent front pews to donors beneath non-clerical stewards. High-society galas and status philanthropy flourish smoothly here within Upper Tavick's rigid weapons bans. Only the earnest Temple of Balinor breaks convention, drawing genuine trackers and hunters from every social tier across Sharn.",
+            "silvergate": "Surfaced in pale silver-glinting stone, Silvergate adds an automatic five-percent luxury premium onto exquisite jewelry, tailoring, and gourmet imports as Upper Tavick's stamp of faultless quality. Four tightly restricted private dining clubs admit only Dragonmarked House kin and proud sixty-family crests. Discreet patrons seek rare decorative crystals and charm-infused baubles inside renowned arcane boutique The Crystals of Denion.",
+            "sunrise": "Perched atop bright east-facing Caine and Helas Spires above Kenton and Foundation, Sunrise houses respected clerks, trusted retainers, and modest merchants serving Upper Tavick's wealthiest lords. Markedly simpler than neighboring Ocean View palaces yet impeccably swept, its clean sunlit bridges keep crime near zero. Every citizen—master or hireling—still obeys Upper Tavick's unyielding weapon-seal, spell-license, and wardrobe laws.",
+            "twelve-pillars": "Framed by twelve stone statues of former Lord Mayors, Twelve Pillars stands as Upper Tavick's single customs portal enforcing five-galifar weapon seals, ten-galifar arcane licenses, and noble attire rules. Elite Watch and Deneith guards turn shabbily dressed visitors back down the lifts without mercy. Inside the Courthouse, chief clerk Billan Tosh peers through truth-glasses for the Aurum while scribe Janesta Banton reports quietly to Zilargo.",
+            "cornerstone": "Roaring crowds pack Cornerstone around its towering namesake Cornerstone Arena, eclipsing Dura's older Hollow Tower for noble jousts, circuses, skyblade matches, and fierce Boromar betting pools. Next door stands Stone Trees, a shifter-built modular iron-and-stone timber arena hosting brutal urban hrazhak championships. Between bouts, fans pack shifter barkeep Boz's bustling Tooth and Nail tavern to trade wagers and sports gossip.",
+            "dancing-shadows": "Funneling weary caravan guards and lightning-rail riders upward from Terminus and Wroann's Gate, Dancing Shadows packs more than two hundred affordable inns under quiet shrines of Boldrei and the Silver Flame. Tired travelers discover warm beds and honest stews here without enduring Twelve Pillars permits above or Deathsgate brawls next door. Common rooms buzz nightly with overland freight rates and frontier travel rumors.",
+            "deathsgate": "Hard-bitten mercenaries founded Deathsgate two centuries ago as a ruthless mirror rival to Upper Dura's idealistic Clifftop Guild. Night-sky wizards at the Guild of Starlight and Shadow ask zero ethical questions for a twenty-five-percent surcharge, while Karr'Aashta hunts dark Cogs jobs touching the Dragon Below. Sell-swords stock rare steel at Ancient Blades and Dark Words before drinking beside Redblade Rraac's hidden Mockery shrine.",
+            "graywall": "Dark stone halls preserve proud Karrnathi exile culture in Graywall, where tight-lipped neighbors rebuff Watch officers and pack The Bloody Mug for Nightwood ale or Slogar's for centuries-old stew recipes. Beneath wealthy ore magnate Lan Hazal's dignified manor lies Sharn's sole active Blood of Vol temple via guarded tunnels. Uninterested in petty harm, Hazal dutifully crafts arms and stores donated blood for Ocean View's Lady Tarra'az.",
+            "kenton": "Occupying the middle tiers of Caine Spire and Helas Keep between sunlit Sunrise above and grim Foundation below, Kenton provides sturdy, no-frills apartments for Middle Tavick's workforce. Lightning-rail porters, teamsters, and drovers treasure its honest rents right beside Cornerstone's bustling arenas. Behind quiet gray facade walls thrives a tightly knit urban shifter majority filling Caine Spire and Helas Keep with solidarity.",
+            "little-barrington": "Designed like a cheerful northern Brelish town set inside stone towers, Little Barrington gives Blackbones foundry foremen, junior barristers, and rising clerks quiet comfort without Upper Tavick fees. Friendly neighbors, tidy stoops, and diligent Watch patrols make streets feel remarkably safe and suburban above Terminus noise. Outgrowing Kenton yet short of Sunrise wealth, families fiercely cherish their tranquil enclave.",
+            "tavicks-market": "Fed directly by farm wagons climbing off the Old Road and freight lifts off Terminus, Tavick's Market thrives every Far and Sar with honest Brelish produce, livestock, and grain. Vendors pay one silver sovereign daily—sweeter than crowded Bazaar mud yet cheaper than Tradefair—under Commander Iyanna ir'Talan's famously incorruptible Watch patrols. Families across central and eastern tiers haul weekly baskets straight from its bright open squares.",
+            "black-arch": "Heavy portcullises, murder holes, and arcane seals lock Black Arch as Sharn's eastern land bastion, forcing every pedestrian or wagon traveling higher past vigilant Watch checkpoints. Inside its dark stone keep, incorruptible Commander Iyanna ir'Talan leads 596 disciplined officers—making local badges Khorvaire's most reliable Watch crew. Masterwork armor smiths, a Jorasco clinic, Orien couriers, and a martial Silver Blade temple flank the fortress.",
+            "cogsgate": "Colossal mechanical freight lifts dominate Cogsgate, plummeting sheer vertical shafts down to Blackbones to carry Zilargo and Karrnathi ore underground while hoisting forged metalwork toward Terminus. Three customs halls audited by Guardians of the Gate and Wharf Watch tax every descending crate. House Kundarak protects five heavily trapped warehouses here against violent Daask sorties climbing up from subterranean foundries.",
+            "dragoneyes": "As shifty and two-faced as its changeling operators, Dragoneyes trades rough teamster dice pits on its eastern edge for refined pleasure houses along its western Street of Eyes. Seldom-seen Watch squads surrender quiet rule to The Tyrants—seven doppelgangers and a hundred changelings led by Ek and Councilor Kilk—from their elusive Shifting Hall. Thrill-seekers sample mind-reading illusions at Velvet's or impossible odds inside Chance's Traveler casino.",
+            "foundation": "Anchored directly around the gigantic structural pilings at the bottom of Caine Spire and Helas Keep, Foundation packs plain gray stone tenements onto Sharn's bedrock floor. Furnace stokers, smelter crews, and rail-yard day laborers drag exhausted boots back here after grueling shifts in the Cogs and Terminus. Stark, unvarnished, and hardworking, these bare stairwells shelter the quiet muscle keeping eastern towers rising.",
+            "high-walls": "Walled behind spell-sealed perimeter gates during the Last War after the Glass Tower fell, High Walls packs thousands of displaced Cyran refugees into scarred, overcrowded blocks. Watch guards monitor outer checkpoints mainly to keep frustration sealed inside, while bitter looks greet Brelish uniforms along crumbling stoops. Desperate survivors increasingly drift toward seductive Radiant Idol shrines or Chyrassk's waiting Dragon Below cultists.",
+            "terminus": "Crackling blue arcane arcs announce Terminus, where House Orien's Lightning Rail glides into Sharn twice daily from Wroat and eastern Breland. Guardians of the Gate examine newcomers' papers amid swarming skycoach touts, pickpockets, a huge Lyrandar transfer dock, Vadalis stables, and Deneith escorts. Dozens of bustling budget inns launch tired travelers upward into the dizzying maze of towers.",
+            "wroanns-gate": "Crowned by a titanic bronze monument honoring Breland's beloved Queen Wroann, Wroann's Gate replaced its old Galifar title with fierce postwar independence pride along the Old Road. Endless produce wagons and Wroat dispatch riders roll through stone arches into sprawling clusters of affordable caravan inns and livestock stables. Busy House Sivis, Vadalis, and Deneith depots keep overland highway traffic rolling cleanly.",
+            "ships-towers": "Hugging Sharn's deepest natural berths at the cliff foot beneath Dura, Ship's Towers receives grand oceanic ships unloading distant timber, spices, and Stormreach relics. Around its southern bend bobs the famous Floating Boat-Town—a swaying wooden shantytown of moored rafts, houseboats, and rope walkways tied straight to bedrock walls. Humble coastal shrines of Kol Korran, Arawai, Boldrei, and the Traveler bless outbound crews.",
+            "grayflood": "Dense river mist coils through Grayflood's northern deepwater docks, where massive magic-boosted cranes hoist sea crates straight up sheer cliffs toward Precarious and White Tower. Four small dockside temples and battered warehouses rub shoulders with salty sailors' pubs welcoming coastal galleons off Stormreach runs. Fierce aquatic sahuagin pilots loiter along wooden pilings here, trading vital reef guidance through the deadly Straits of Shargon.",
+            "sharns-welcome": "Tucked tightly along murky river lanes beside busy piers, Sharn's Welcome lines crooked docks with some one hundred forty rough bordellos, loaded dice halls, and hungry pawnshops waiting for drunken mariners. Corruptible, thin Watch patrols seldom descend down here once night falls beneath the bluffs. Unwary visitors tasting unguarded mugs often wake drugged, battered, and robbed adrift aboard Dagger River barges.",
+            "mud-caves": "Carved directly into damp coastal cliffs overlooking the meeting of Dagger River and Hilt Bay, Mud Caves packs four hundred miserable rock hovels well below Watch law. Desperate outcasts of every kind—humans, goblinoids, shifters, ogres, and even a pair of trolls—survive along murky low-tide ledges. Hidden smugglers' coves beneath soft mud banks unload untaxed river cargo clear of Grayflood tariff agents.",
+            "dragon-crypts": "Sweeping white marble tombs and terraced cliff vaults house generations of Sharn's wealthy Sixty Families across quiet northern precipices in Dragon Crypts. Sitting cleanly beyond Syrania's aerial manifest zone, the entire necropolis strikes flying mounts, flight magic, and passing skycoaches helpless at its cliff edge. Inside Warden Tower's white obelisk, young Silver Flame hermit Gaia Sotharr stands watchful vigil against encroaching necromancers.",
+            "haldens-tomb": "Centered upon War of the Mark hero Gareth Halden's ancient, repeatedly plundered crypt, Halden's Tomb trails mossy sepulchers and shadowy tunnels rumored to burrow underneath Tavick's Landing. Past quiet shrines honoring Dol Arrah and the Keeper hides the Mausoleum of Gath—no grave at all, but an active Keeper temple kept by ancient lich Gath, locked in a cold standoff with lone Warden Gaia.",
+            "ashblack": "Roaring magma vents bathe subterranean Ashblack in blistering volcanic heat, driving massive House Cannith smelters and ceaseless steam-hammers deep beneath Dura. Menya d'Cannith's Darkwood Watch wand adepts guard the sprawling Cannith Forgehold—hiding Merrix's forbidden Creation Forge—while dwarf smith Antos Keldoran hammers fine armor down the tunnel. Overlooking red lava pools, miners pack The Lava Pit for spicy Shadow Marches meat.",
+            "blackbones": "Choking soot coats Blackbones beneath Cogsgate's gigantic ore lifts, anchoring Sharn's densest enclave of freeborn warforged foundry laborers beside bitter human crews. Smiths cast molten ingots before the Pool of Onatar's Tears under warforged priest Smith and Crucible, then gather in fellowship at The Red Hammer. Without a single Sharn Watch patrol below ground, warforged weather open hostility driven by Cogs Councilor Nolan Toranak.",
+            "khybers-gate": "Uncharted volcanic caverns hold Khyber's Gate, a lawless subterranean town of monsters, exiles, outcasts, and eight sprawling dungeon ruins beyond any Watch writ. Rival predators honor strict peace inside Shamukaar's toxic kitchen while Daask alchemist Cask cooks dragon's blood behind sealed runes at The Wounded Dragon. Deeper galleries shelter oni boss Cavallah's Temple of the Six, mind flayer Chyrassk, and rakshasa fiends.",
+            "the-sewers": "Hundreds of miles of stone drainage vaults twist beneath Sharn's foundations, watched solely around purification rooms blessed with stones of purity. Outside those bright chambers, darkvision-gifted clans wage gritty turf wars over chute salvage—pitting Hassht's ferocious Red Jackals, Kandon's dwarven Grave Diggers, and Sasca's Rats against intruders. Beneath Tavick's Landing, peaceful Quiet Folk goblins trade midden brass and guide outsiders toward The Depths.",
+            "the-depths": "Sealed behind iron grates and King Galifar I's heavy ancient wards above a primordial sea of glowing magma lie The Depths—crushed goblinoid Ja'Shaarat and earlier cursed Sharn strata tied to the Lady of the Plague. Forgotten pre-War Dragonmarked vaults and legendary Dhakaani magma-forged khaar draguus blades still draw desperate treasure hunters downward. In shadowed crypts rules ancient psionic vampire Calderus, steering spies across High Sharn."
         };
 
         /* =========================================================================
@@ -11806,7 +11909,8 @@
             const towersText = scot && scot.namedTowers ? scot.namedTowers.join(' ') : '';
             const npcsText = getDistrictNpcs(d.id).map(n => `${n.name} ${n.title} ${n.statline} ${n.location} ${n.summary}`).join(' ');
             const facsText = getDistrictFactions(d.id).map(f => `${f.name} ${f.category} ${f.summary}`).join(' ');
-            const hay = `${d.name} ${d.region} ${d.ward} ${d.type} ${d.desc} ${d.landmarks.join(' ')} ${venuesText} ${towersText} ${npcsText} ${facsText}`.toLowerCase();
+            const blurbText = DISTRICT_BLURBS[d.id] || '';
+            const hay = `${d.name} ${d.region} ${d.ward} ${d.type} ${d.desc} ${blurbText} ${d.landmarks.join(' ')} ${venuesText} ${towersText} ${npcsText} ${facsText}`.toLowerCase();
             return hay.includes(q);
         }
 
@@ -13097,6 +13201,10 @@
             if (!svg) return;
 
             const ovMode = state.elevationOverlay || 'strata';
+            const hasQuery = Boolean(state.searchQuery && state.searchQuery.trim());
+            const matchCount = hasQuery ? DISTRICTS.filter(matchesSearch).length : DISTRICTS.length;
+            const selDist = DISTRICT_BY_ID[state.selectedId] || DISTRICTS[0];
+
             if (overlayBar) {
                 overlayBar.innerHTML = ELEVATION_OVERLAYS.map(o => `
                     <button onclick="setElevationOverlay('${o.id}')" class="atlas-chip ${ovMode === o.id ? 'is-active' : ''} px-2.5 py-1 text-[11px]">
@@ -13106,9 +13214,22 @@
             }
             if (statsBar) {
                 const activeOv = ELEVATION_OVERLAYS.find(o => o.id === ovMode) || ELEVATION_OVERLAYS[0];
+                const blurb = selDist ? (DISTRICT_BLURBS[selDist.id] || selDist.desc) : '';
                 statsBar.innerHTML = `
-                    <div><strong class="ink-accent">${activeOv.label}:</strong> ${activeOv.desc}</div>
-                    <div class="atlas-mono text-[10px] ink-muted shrink-0">Spires taper: 15ft base &rarr; 10ft mid &rarr; 5ft crown &middot; SCoT pp. 24–37</div>
+                    <div class="flex flex-wrap items-center justify-between gap-2 w-full">
+                        <div><strong class="ink-accent">${activeOv.label}:</strong> ${activeOv.desc}</div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            ${hasQuery ? `<span class="atlas-badge tone-info px-2 py-0.5 text-[10px]">${matchCount} / ${DISTRICTS.length} matching</span>` : `<span class="atlas-badge tone-accent px-2 py-0.5 text-[10px]">All ${DISTRICTS.length} Districts Displayed</span>`}
+                            <span class="atlas-mono text-[10px] ink-muted">Spires taper: 15ft base &rarr; 10ft mid &rarr; 5ft crown &middot; SCoT pp. 24&ndash;37</span>
+                        </div>
+                    </div>
+                    ${selDist ? `
+                        <div class="w-full pt-1.5 mt-0.5 hairline-t text-[11px] leading-snug ink-secondary">
+                            <strong class="ink-primary">${selDist.name}</strong>
+                            <span class="ink-muted">(${selDist.ward} &middot; ${selDist.social} &middot; Watch: ${selDist.watch}):</span>
+                            ${blurb}
+                        </div>
+                    ` : ''}
                 `;
             }
 
@@ -13120,136 +13241,190 @@
                 parent.appendChild(node);
                 return node;
             };
+            const trunc = (str, max) => str.length > max ? `${str.slice(0, max - 1)}\u2026` : str;
+            const classShort = {
+                'Aristocratic': 'Aristo',
+                'Wealthy': 'Wealthy',
+                'Upper-Middle': 'Up-Mid',
+                'Middle': 'Middle',
+                'Working': 'Work',
+                'Poor': 'Poor',
+                'Squalid': 'Squalid',
+                'Industrial': 'Indust.',
+                'Uninhabited': 'Ruins'
+            };
+            const watchShort = {
+                'Elite': 'ELITE',
+                'Heavy': 'HEAVY',
+                'Moderate': 'MOD',
+                'Light': 'LIGHT',
+                'Corrupt': 'BRIBED',
+                'None': 'ZERO'
+            };
+            const bindDistrictNode = (g, d) => {
+                g.setAttribute('data-district-id', d.id);
+                if (hasQuery && !matchesSearch(d)) {
+                    g.setAttribute('opacity', '0.26');
+                }
+                g.addEventListener('click', (ev) => {
+                    ev.stopPropagation();
+                    selectDistrict(d.id, true);
+                });
+                g.addEventListener('mouseenter', (ev) => {
+                    ev.stopPropagation();
+                    showTooltip(d, ev);
+                });
+                g.addEventListener('mousemove', moveTooltip);
+                g.addEventListener('mouseleave', hideTooltip);
+            };
 
             // 1. Canvas Sky & Subterranean Backdrop
-            el('rect', { x: 0, y: 0, width: 1320, height: 570, fill: T.canvasBg });
-            el('rect', { x: 0, y: 570, width: 1320, height: 190, fill: T.isDark ? '#141110' : '#ebe5da' });
-            el('line', { x1: 0, y1: 570, x2: 1320, y2: 570, stroke: T.isDark ? '#5c3c28' : '#a88a68', 'stroke-width': 2 });
+            el('rect', { x: 0, y: 0, width: 1420, height: 790, fill: T.canvasBg });
+            el('rect', { x: 0, y: 790, width: 1420, height: 200, fill: T.isDark ? '#141110' : '#ebe5da' });
+            el('line', { x1: 0, y1: 790, x2: 1420, y2: 790, stroke: T.isDark ? '#5c3c28' : '#a88a68', 'stroke-width': 2 });
 
             // Dagger River & The Hilt Harbor Channel (Left)
-            el('rect', { x: 14, y: 36, width: 46, height: 706, rx: 6, fill: T.waterFill, stroke: T.waterStroke, 'stroke-width': 1 });
-            el('rect', { x: 14, y: 552, width: 1120, height: 18, fill: T.waterFill, 'fill-opacity': 0.88 });
-            const rivTxt = el('text', { x: 37, y: 340, fill: T.waterLabel, 'font-size': '10', 'font-weight': '700', 'letter-spacing': '2.5', 'text-anchor': 'middle', transform: 'rotate(-90 37 340)' });
+            el('rect', { x: 10, y: 24, width: 38, height: 952, rx: 6, fill: T.waterFill, stroke: T.waterStroke, 'stroke-width': 1 });
+            el('rect', { x: 10, y: 774, width: 1172, height: 16, fill: T.waterFill, 'fill-opacity': 0.88 });
+            const rivTxt = el('text', { x: 29, y: 420, fill: T.waterLabel, 'font-size': '10', 'font-weight': '700', 'letter-spacing': '2.5', 'text-anchor': 'middle', transform: 'rotate(-90 29 420)' });
             rivTxt.textContent = 'DAGGER RIVER & HILT BAY';
 
-            // Horizontal Elevation Stratum Bands (positioned in left margin clear of Dura column)
+            // Horizontal Elevation Stratum Bands
             const bandGuides = [
-                { y: 102, tag: 'SKYWAY (1+ MI)',  col: T.skyText },
-                { y: 150, tag: 'UPPER TIER',      col: T.accent },
-                { y: 290, tag: 'MIDDLE TIER',     col: T.isDark ? '#6ee7b7' : '#047857' },
-                { y: 430, tag: 'LOWER TIER',      col: T.isDark ? '#fdba74' : '#9a3412' }
+                { y: 100, tag: 'SKYWAY (1+ MI)',  col: T.skyText },
+                { y: 148, tag: 'UPPER TIER',      col: T.accent },
+                { y: 362, tag: 'MIDDLE TIER',     col: T.isDark ? '#6ee7b7' : '#047857' },
+                { y: 576, tag: 'LOWER TIER',      col: T.isDark ? '#fdba74' : '#9a3412' }
             ];
             bandGuides.forEach(b => {
-                el('line', { x1: 66, y1: b.y, x2: 1086, y2: b.y, stroke: b.col, 'stroke-opacity': T.isDark ? 0.22 : 0.24, 'stroke-width': 1, 'stroke-dasharray': '4 5' });
-                const gt = el('text', { x: 68, y: b.y - 5, fill: b.col, 'font-size': '8.2', 'font-weight': '700', 'letter-spacing': '0.9' });
+                el('line', { x1: 56, y1: b.y, x2: 1184, y2: b.y, stroke: b.col, 'stroke-opacity': T.isDark ? 0.22 : 0.24, 'stroke-width': 1, 'stroke-dasharray': '4 5' });
+                const gt = el('text', { x: 58, y: b.y - 5, fill: b.col, 'font-size': '8.2', 'font-weight': '700', 'letter-spacing': '0.9' });
                 gt.textContent = b.tag;
             });
 
             // Vertical Syrania Manifest Zone Boundary before City of the Dead
-            el('line', { x1: 1094, y1: 18, x2: 1094, y2: 564, stroke: T.rival, 'stroke-width': 1.8, 'stroke-dasharray': '6 4', 'stroke-opacity': 0.72 });
-            const syrTxt = el('text', { x: 1088, y: 285, fill: T.rivalText, 'font-size': '8.5', 'font-weight': '700', 'letter-spacing': '1.2', 'text-anchor': 'middle', transform: 'rotate(-90 1088 285)' });
+            el('line', { x1: 1192, y1: 16, x2: 1192, y2: 782, stroke: T.rival, 'stroke-width': 1.8, 'stroke-dasharray': '6 4', 'stroke-opacity': 0.72 });
+            const syrTxt = el('text', { x: 1186, y: 400, fill: T.rivalText, 'font-size': '8.5', 'font-weight': '700', 'letter-spacing': '1.2', 'text-anchor': 'middle', transform: 'rotate(-90 1186 400)' });
             syrTxt.textContent = 'SYRANIA AURA ENDS (NO FLIGHT)';
 
-            // 2. Floating Skyway Cloud Zone (Azure & Brilliant)
-            el('rect', { x: 356, y: 20, width: 552, height: 74, rx: 32, fill: T.skyBg, 'fill-opacity': 0.72, stroke: T.skyStroke, 'stroke-width': 1.2, 'stroke-dasharray': '5 4' });
-            const skyBanner = el('text', { x: 632, y: 34, fill: T.skyText, 'font-size': '9', 'font-weight': '700', 'letter-spacing': '1', 'text-anchor': 'middle' });
-            skyBanner.textContent = 'SKYWAY · SOLIDIFIED FORCE-CLOUD ISLANDS (POP. 1,200 · EVIX IR\'MARASHA)';
+            // 2. Floating Skyway Cloud Zone (Azure & Brilliant — all Skyway districts)
+            el('rect', { x: 400, y: 16, width: 558, height: 76, rx: 34, fill: T.skyBg, 'fill-opacity': 0.72, stroke: T.skyStroke, 'stroke-width': 1.2, 'stroke-dasharray': '5 4' });
+            const skyBanner = el('text', { x: 679, y: 32, fill: T.skyText, 'font-size': '9', 'font-weight': '700', 'letter-spacing': '1', 'text-anchor': 'middle' });
+            skyBanner.textContent = "SKYWAY \u00B7 SOLIDIFIED FORCE-CLOUD ISLANDS (POP. 1,200 \u00B7 EVIX IR'MARASHA)";
 
-            [
-                { id: 'azure',     x: 386, w: 222, title: 'Azure (Skyway West)', sub: 'Cloudpool Estates & Azure Gateway' },
-                { id: 'brilliant', x: 652, w: 222, title: 'Brilliant (Tain Seat)', sub: 'Tain Manor (Tain Gala) & Celestial Vista' }
-            ].forEach(pod => {
-                const isSel = state.selectedId === pod.id;
+            const skySubs = {
+                azure: 'Cloudpool Estates & Azure Gateway',
+                brilliant: 'Tain Manor (Tain Gala) & Celestial Vista'
+            };
+            DISTRICTS.filter(d => d.ward === 'Skyway').forEach((dist, idx) => {
+                const px = 424 + idx * 268;
+                const pw = 242;
+                const isSel = state.selectedId === dist.id;
+                const isHit = hasQuery && matchesSearch(dist);
                 const g = el('g', { cursor: 'pointer' });
                 el('rect', {
-                    x: pod.x, y: 42, width: pod.w, height: 42, rx: 14,
+                    x: px, y: 42, width: pw, height: 42, rx: 14,
                     fill: isSel ? T.cardFocusFill : T.cardFill,
-                    stroke: isSel ? T.accent : REGION_META["Skyway"].color,
-                    'stroke-width': isSel ? 2.2 : 1.5
+                    stroke: isSel ? T.accent : (isHit ? T.accent : REGION_META["Skyway"].color),
+                    'stroke-width': isSel ? 2.2 : (isHit ? 1.8 : 1.5)
                 }, g);
-                const t1 = el('text', { x: pod.x + pod.w / 2, y: 59, fill: T.textPrimary, 'font-size': '10.5', 'font-weight': '700', 'text-anchor': 'middle' }, g);
-                t1.textContent = pod.title;
-                const t2 = el('text', { x: pod.x + pod.w / 2, y: 74, fill: T.textMuted, 'font-size': '8.8', 'text-anchor': 'middle' }, g);
-                t2.textContent = ovMode === 'climate' ? 'Alpine Sea Breeze · Clear Sky' : (ovMode === 'watch' ? 'Skyway Watch & House Patrols' : pod.sub);
-                g.addEventListener('click', () => selectDistrict(pod.id, true));
-                g.addEventListener('mouseenter', e => { const d = DISTRICT_BY_ID[pod.id]; if (d) showTooltip(d, e); });
-                g.addEventListener('mousemove', moveTooltip);
-                g.addEventListener('mouseleave', hideTooltip);
+                const t1 = el('text', { x: px + pw / 2, y: 59, fill: T.textPrimary, 'font-size': '10.5', 'font-weight': '700', 'text-anchor': 'middle' }, g);
+                t1.textContent = dist.id === 'azure' ? 'Azure (Skyway West)' : 'Brilliant (Tain Seat)';
+                const t2 = el('text', { x: px + pw / 2, y: 74, fill: T.textMuted, 'font-size': '8.7', 'text-anchor': 'middle' }, g);
+                t2.textContent = ovMode === 'climate'
+                    ? 'Alpine Sea Breeze \u00B7 Clear Sky'
+                    : (ovMode === 'watch' ? 'Skyway Watch & House Patrols' : (ovMode === 'history' ? 'Syrania Solidified Cloud Spires' : (skySubs[dist.id] || dist.type)));
+                bindDistrictNode(g, dist);
             });
 
-            // 3. Cliffside Waterfront Bluff (Left of Dura, cleanly below Lower Tier guide)
-            const cliffSel = ['grayflood', 'ships-towers', 'sharns-welcome', 'mud-caves'].includes(state.selectedId);
-            const cliffG = el('g', { cursor: 'pointer' });
+            // 3. Cliffside Waterfront Bluff (Left of Dura — all 4 Cliffside districts clickable)
+            const cliffDists = DISTRICTS.filter(d => d.ward === 'Cliffside');
+            const cliffColor = REGION_META["Cliffside"].color;
+            const cliffSel = cliffDists.some(d => d.id === state.selectedId);
             el('polygon', {
-                points: '72,436 164,442 164,556 66,556',
+                points: '60,582 164,590 164,776 54,776',
                 fill: ovMode === 'watch' ? (T.isDark ? '#2a161a' : '#fef2f2') : T.cardFill,
-                stroke: cliffSel ? T.accent : REGION_META["Cliffside"].color,
-                'stroke-width': cliffSel ? 2.2 : 1.5
-            }, cliffG);
+                stroke: cliffSel ? T.accent : cliffColor,
+                'stroke-width': cliffSel ? 2 : 1.4
+            });
             [
-                { y: 454, text: 'CLIFFSIDE', size: 9.4, weight: 800, col: REGION_META["Cliffside"].color },
-                { y: 468, text: 'Pop. 8,800', size: 8.4, weight: 600, col: T.textMuted },
-                { y: 486, text: ovMode === 'watch' ? '576 Watch' : "Ship's Towers", size: 8.5, weight: 600, col: T.textPrimary },
-                { y: 500, text: ovMode === 'watch' ? '(Shared Dura)' : 'Grayflood', size: 8.4, weight: 500, col: T.textSecondary },
-                { y: 514, text: ovMode === 'climate' ? 'Humid Mist' : 'Mud Caves', size: 8.3, weight: 500, col: T.textSecondary },
-                { y: 529, text: 'Ilyra Boromar', size: 8, weight: 600, col: T.textMuted }
+                { y: 601, text: 'CLIFFSIDE', size: 9.2, weight: 800, col: cliffColor },
+                { y: 614, text: ovMode === 'watch' ? '576 Watch (Dura)' : (ovMode === 'climate' ? 'Humid Mist' : (ovMode === 'history' ? 'Old Sea Piers' : 'Pop. 8,800 \u00B7 4 Dist.')), size: 8.1, weight: 600, col: T.textMuted },
+                { y: 626, text: 'Ilyra Boromar', size: 7.7, weight: 600, col: T.accent }
             ].forEach(ln => {
-                const tt = el('text', { x: 115, y: ln.y, fill: ln.col, 'font-size': ln.size, 'font-weight': ln.weight, 'text-anchor': 'middle' }, cliffG);
+                const tt = el('text', { x: 109, y: ln.y, fill: ln.col, 'font-size': ln.size, 'font-weight': ln.weight, 'text-anchor': 'middle' });
                 tt.textContent = ln.text;
             });
-            cliffG.addEventListener('click', () => selectDistrict('ships-towers', true));
-            cliffG.addEventListener('mouseenter', e => { const d = DISTRICT_BY_ID['ships-towers']; if (d) showTooltip(d, e); });
-            cliffG.addEventListener('mousemove', moveTooltip);
-            cliffG.addEventListener('mouseleave', hideTooltip);
+            cliffDists.forEach((dist, ci) => {
+                const cy = 635 + ci * 33;
+                const dSel = state.selectedId === dist.id;
+                const isHit = hasQuery && matchesSearch(dist);
+                const chipG = el('g', { cursor: 'pointer' });
+                el('rect', {
+                    x: 61, y: cy, width: 96, height: 27, rx: 4,
+                    fill: dSel ? cliffColor : (isHit ? T.cardFocusFill : (T.isDark ? '#25242c' : '#f3efe6')),
+                    stroke: dSel ? '#facc15' : (isHit ? T.accent : T.cardStroke),
+                    'stroke-width': dSel ? 1.8 : (isHit ? 1.5 : 1)
+                }, chipG);
+                const pipCol = dSel ? '#ffffff' : (ovMode === 'watch' ? WATCH_COLORS[dist.watch] : CLASS_COLORS[dist.social]);
+                el('rect', { x: 63, y: cy + 4, width: 3, height: 19, rx: 1.5, fill: pipCol }, chipG);
+                const ct = el('text', {
+                    x: 70, y: cy + 16.5,
+                    fill: dSel ? '#ffffff' : T.textPrimary,
+                    'font-size': '8.2', 'font-weight': dSel ? '700' : '600'
+                }, chipG);
+                ct.textContent = dist.name;
+                bindDistrictNode(chipG, dist);
+            });
 
-            // 4. Five Main Plateaus x Three Vertical Ward Chambers (15 Main Plateau Wards)
+            // 4. Five Main Plateaus x Three Vertical Ward Chambers (All 84 Plateau Districts)
             const plateauCols = [
                 {
-                    region: 'Dura', x: 178, pop: '55,400', hist: 'Over Shaarat & Old Sharn',
+                    region: 'Dura', x: 174, pop: '55,400', hist: 'Over Shaarat & Old Sharn',
                     wards: [
-                        { ward: 'Upper Dura', councilor: 'Borian Haldorak [Aurum]', picks: ['clifftop', 'daggerwatch', 'highhold'], climate: 'Breezy · Sunlit Sandstone', era: 'Galifar Spire Tops' },
-                        { ward: 'Middle Dura', councilor: 'Hruit [Owl-Rider Druid]', picks: ['the-bazaar', 'hareths-folly', 'underlook'], climate: 'Hot · Humid · Market Noise', era: 'Mid-Era Guilds & Arches' },
-                        { ward: 'Lower Dura', councilor: 'Ilyra Boromar [Boromar]', picks: ['callestan', 'fallen', 'malleons-gate'], climate: 'Shadowed · Dense Fog · 15ft Walls', era: '918 Crystalfall & Shaarat Ruins' }
+                        { ward: 'Upper Dura', councilor: 'Borian Haldorak [Aurum]', climate: 'Breezy \u00B7 Sunlit Sandstone', era: 'Galifar Spire Tops' },
+                        { ward: 'Middle Dura', councilor: 'Hruit [Owl-Rider Druid]', climate: 'Hot \u00B7 Humid \u00B7 Market Noise', era: 'Mid-Era Guilds & Arches' },
+                        { ward: 'Lower Dura', councilor: 'Ilyra Boromar [Boromar]', climate: 'Shadowed \u00B7 Dense Fog \u00B7 15ft Walls', era: '918 Crystalfall & Shaarat Ruins' }
                     ]
                 },
                 {
-                    region: 'Central Plateau', x: 360, pop: '30,400', hist: 'Tain Gold & Galifar Walls',
+                    region: 'Central Plateau', x: 376, pop: '30,400', hist: 'Tain Gold & Galifar Walls',
                     wards: [
-                        { ward: 'Upper Central Plateau', councilor: 'Javan Tomollan + Mayor Cathan', picks: ['highest-towers', 'korranath', 'platinum-heights'], climate: 'Cool Sea Breeze · Light Rain', era: '998 YK Capitol Crowns' },
-                        { ward: 'Middle Central Plateau', councilor: 'Sorik Sensos', picks: ['ambassador-towers', 'dragon-towers', 'sword-point'], climate: 'Warm Air · Everbright Lit', era: '12-House Enclave Bastions' },
-                        { ward: 'Lower Central Plateau', councilor: 'Sava Kharisa', picks: ['boldreis-hearth', 'granite-halls', 'olladras-kitchen'], climate: 'Humid Arches · Cozy Inns', era: 'Ancient Walled Foundations' }
+                        { ward: 'Upper Central Plateau', councilor: 'Javan Tomollan + Mayor Cathan', climate: 'Cool Sea Breeze \u00B7 Light Rain', era: '998 YK Capitol Crowns' },
+                        { ward: 'Middle Central Plateau', councilor: 'Sorik Sensos', climate: 'Warm Air \u00B7 Everbright Lit', era: '12-House Enclave Bastions' },
+                        { ward: 'Lower Central Plateau', councilor: 'Sava Kharisa', climate: 'Humid Arches \u00B7 Cozy Inns', era: 'Ancient Walled Foundations' }
                     ]
                 },
                 {
-                    region: 'Menthis Plateau', x: 542, pop: '25,200', hist: 'Unwalled Dome & Spires',
+                    region: 'Menthis Plateau', x: 578, pop: '25,200', hist: 'Unwalled Dome & Spires',
                     wards: [
-                        { ward: 'Upper Menthis Plateau', councilor: 'Thurik Davandi [Boromar]', picks: ['university-district', 'deniyas', 'seventh-tower'], climate: 'Clear & Cool · Grand Stages', era: 'Morgrave Learning Spires' },
-                        { ward: 'Middle Menthis Plateau', councilor: 'Caskar Halavik [Boromar]', picks: ['everbright', 'smoky-towers', 'warden-towers'], climate: 'Warm · Everbright Lanterns', era: 'Guild & Theater Bridges' },
-                        { ward: 'Lower Menthis Plateau', councilor: 'Savia Potellas', picks: ['firelight', 'torchfire', 'downstairs'], climate: 'Steamy Nightlife Heat', era: 'Deep Masonry Foundations' }
+                        { ward: 'Upper Menthis Plateau', councilor: 'Thurik Davandi [Boromar]', climate: 'Clear & Cool \u00B7 Grand Stages', era: 'Morgrave Learning Spires' },
+                        { ward: 'Middle Menthis Plateau', councilor: 'Caskar Halavik [Boromar]', climate: 'Warm \u00B7 Everbright Lanterns', era: 'Guild & Theater Bridges' },
+                        { ward: 'Lower Menthis Plateau', councilor: 'Savia Potellas', climate: 'Steamy Nightlife Heat', era: 'Deep Masonry Foundations' }
                     ]
                 },
                 {
-                    region: 'Northedge', x: 724, pop: '15,800', hist: 'Quiet Densewood Rim',
+                    region: 'Northedge', x: 780, pop: '15,800', hist: 'Quiet Densewood Rim',
                     wards: [
-                        { ward: 'Upper Northedge', councilor: 'Maza Thadian', picks: ['shae-lias', 'crystal-bridge', 'oak-towers'], climate: 'Cool Leafy Terrace Breezes', era: 'Aereni Densewood Spires' },
-                        { ward: 'Middle Northedge', councilor: 'Doran Cantar', picks: ['high-hope', 'holdfast', 'oakbridge'], climate: 'Calm & Mild Neighborhoods', era: 'Galifar Dwarf Masons' },
-                        { ward: 'Lower Northedge', councilor: 'Shassa Tarr', picks: ['north-market', 'stoneyard', 'longstairs'], climate: 'Damp Timber & Market Haze', era: '832 YK Fathen Martyrdom' }
+                        { ward: 'Upper Northedge', councilor: 'Maza Thadian', climate: 'Cool Leafy Terrace Breezes', era: 'Aereni Densewood Spires' },
+                        { ward: 'Middle Northedge', councilor: 'Doran Cantar', climate: 'Calm & Mild Neighborhoods', era: 'Galifar Dwarf Masons' },
+                        { ward: 'Lower Northedge', councilor: 'Shassa Tarr', climate: 'Damp Timber & Market Haze', era: '832 YK Fathen Martyrdom' }
                     ]
                 },
                 {
-                    region: "Tavick's Landing", x: 906, pop: '46,800', hist: 'Old Road & Lightning Rail',
+                    region: "Tavick's Landing", x: 982, pop: '46,800', hist: 'Old Road & Lightning Rail',
                     wards: [
-                        { ward: "Upper Tavick's Landing", councilor: "Bestan ir'Tonn [Quori Mole]", picks: ['twelve-pillars', 'copper-arch', 'ocean-view'], climate: 'Crisp Height · Strict Passes', era: 'Noble & Blademark Enclaves' },
-                        { ward: "Middle Tavick's Landing", councilor: 'Dalaina Ironhand', picks: ['deathsgate', 'cornerstone', 'graywall'], climate: 'Warm · Arena Crowds & Steam', era: 'War-Era Guilds & Exiles' },
-                        { ward: "Lower Tavick's Landing", councilor: 'Kilk [Tyrants Persona]', picks: ['terminus', 'black-arch', 'high-walls'], climate: 'Dense Mist · Rail Exhaust', era: '994 High Walls Refugees' }
+                        { ward: "Upper Tavick's Landing", councilor: "Bestan ir'Tonn [Quori Mole]", climate: 'Crisp Height \u00B7 Strict Passes', era: 'Noble & Blademark Enclaves' },
+                        { ward: "Middle Tavick's Landing", councilor: 'Dalaina Ironhand', climate: 'Warm \u00B7 Arena Crowds & Steam', era: 'War-Era Guilds & Exiles' },
+                        { ward: "Lower Tavick's Landing", councilor: 'Kilk [Tyrants Persona]', climate: 'Dense Mist \u00B7 Rail Exhaust', era: '994 High Walls Refugees' }
                     ]
                 }
             ];
 
             // Inter-Plateau Skybridges between Central/Dura/Menthis/Northedge/Tavick's
-            [152 + 62, 292 + 62, 432 + 62].forEach(sy => {
+            [148 + 101, 362 + 101, 576 + 101].forEach(sy => {
                 for (let ci = 0; ci < plateauCols.length - 1; ci++) {
-                    const x1 = plateauCols[ci].x + 168;
+                    const x1 = plateauCols[ci].x + 192;
                     const x2 = plateauCols[ci + 1].x;
                     el('line', { x1, y1: sy, x2, y2: sy, stroke: T.bridgeStroke, 'stroke-width': 3.5, 'stroke-opacity': 0.55 });
                 }
@@ -13259,22 +13434,22 @@
                 const meta = REGION_META[col.region];
                 // Subtle tapered tower spire header crest
                 el('polygon', {
-                    points: `${col.x + 28},112 ${col.x + 140},112 ${col.x + 168},148 ${col.x},148`,
+                    points: `${col.x + 28},108 ${col.x + 164},108 ${col.x + 192},142 ${col.x},142`,
                     fill: meta.color, 'fill-opacity': T.isDark ? 0.22 : 0.14, stroke: meta.color, 'stroke-width': 1.2
                 });
-                const hdr = el('text', { x: col.x + 84, y: 129, fill: T.textPrimary, 'font-size': '11', 'font-weight': '700', 'text-anchor': 'middle' });
+                const hdr = el('text', { x: col.x + 96, y: 124, fill: T.textPrimary, 'font-size': '11', 'font-weight': '700', 'text-anchor': 'middle' });
                 hdr.textContent = col.region;
-                const subHdr = el('text', { x: col.x + 84, y: 142, fill: T.textMuted, 'font-size': '8.8', 'text-anchor': 'middle' });
+                const subHdr = el('text', { x: col.x + 96, y: 137, fill: T.textMuted, 'font-size': '8.6', 'text-anchor': 'middle' });
                 subHdr.textContent = ovMode === 'history' ? col.hist : `Pop. ${col.pop}`;
 
-                const wardYs = [154, 294, 434];
+                const wardYs = [148, 362, 576];
                 col.wards.forEach((wObj, wi) => {
                     const y = wardYs[wi];
                     const ws = WARD_STATS[wObj.ward] || { population: '?' };
-                    const hasSel = wObj.picks.includes(state.selectedId) || DISTRICT_BY_ID[state.selectedId]?.ward === wObj.ward;
+                    const wardDists = DISTRICTS.filter(d => d.ward === wObj.ward);
+                    const hasSel = DISTRICT_BY_ID[state.selectedId]?.ward === wObj.ward;
                     const watchInfo = getElevationWatchMeta(wObj.ward);
 
-                    // Overlay-based subtle card fill tint
                     let boxFill = T.cardFill;
                     let boxStroke = hasSel ? T.accent : meta.color;
                     if (ovMode === 'watch') {
@@ -13286,152 +13461,226 @@
 
                     const wg = el('g', { cursor: 'pointer' });
                     el('rect', {
-                        x: col.x, y, width: 168, height: 122, rx: 6,
+                        x: col.x, y, width: 192, height: 202, rx: 6,
                         fill: hasSel ? T.cardFocusFill : boxFill,
                         stroke: boxStroke,
                         'stroke-width': hasSel ? 2.2 : 1.3
                     }, wg);
-                    el('rect', { x: col.x, y, width: 5, height: 122, rx: 2, fill: ovMode === 'watch' ? watchInfo.tone : meta.color }, wg);
+                    el('rect', { x: col.x, y, width: 5, height: 202, rx: 2, fill: ovMode === 'watch' ? watchInfo.tone : meta.color }, wg);
 
-                    const wTitle = el('text', { x: col.x + 12, y: y + 17, fill: T.textPrimary, 'font-size': '9.8', 'font-weight': '700' }, wg);
+                    const wTitle = el('text', { x: col.x + 11, y: y + 16, fill: T.textPrimary, 'font-size': '9.8', 'font-weight': '700' }, wg);
                     wTitle.textContent = `${wObj.ward.replace(' Plateau', '').replace(" Tavick's Landing", " Tavick's")}`;
-                    const wPop = el('text', { x: col.x + 160, y: y + 17, fill: T.textMuted, 'font-size': '8.8', 'font-weight': '600', 'text-anchor': 'end' }, wg);
-                    wPop.textContent = ws.population;
+                    const wPop = el('text', { x: col.x + 183, y: y + 16, fill: T.textMuted, 'font-size': '8.4', 'font-weight': '600', 'text-anchor': 'end' }, wg);
+                    wPop.textContent = `${ws.population} \u00B7 ${wardDists.length}`;
 
-                    // Overlay subline
-                    const wSub = el('text', { x: col.x + 12, y: y + 32, fill: ovMode === 'watch' ? watchInfo.tone : T.accent, 'font-size': '8.4', 'font-weight': '600' }, wg);
-                    if (ovMode === 'watch') wSub.textContent = watchInfo.label;
-                    else if (ovMode === 'climate') wSub.textContent = wObj.climate;
-                    else if (ovMode === 'history') wSub.textContent = wObj.era;
-                    else wSub.textContent = wObj.councilor;
+                    const wSubText = ovMode === 'watch'
+                        ? watchInfo.label
+                        : (ovMode === 'climate' ? wObj.climate : (ovMode === 'history' ? wObj.era : wObj.councilor));
+                    const wSub = el('text', { x: col.x + 11, y: y + 30, fill: ovMode === 'watch' ? watchInfo.tone : T.accent, 'font-size': '8.1', 'font-weight': '600' }, wg);
+                    wSub.textContent = trunc(wSubText, 34);
 
-                    // Clickable Flagship District Pills inside the chamber (3 rows max)
-                    wObj.picks.forEach((did, pi) => {
-                        const dist = DISTRICT_BY_ID[did];
-                        if (!dist) return;
-                        const py = y + 43 + pi * 24;
-                        const dSel = state.selectedId === did;
+                    const n = wardDists.length;
+                    const startY = n <= 4 ? (y + 46) : (n === 5 ? (y + 42) : (n === 6 ? (y + 40) : (y + 39)));
+                    const pitch = n <= 4 ? 40 : (n === 5 ? 30 : (n === 6 ? 26 : 22.5));
+                    const chipH = n <= 4 ? 32 : (n === 5 ? 24 : (n === 6 ? 21 : 19));
+
+                    wardDists.forEach((dist, di) => {
+                        const py = startY + di * pitch;
+                        const dSel = state.selectedId === dist.id;
+                        const isHit = hasQuery && matchesSearch(dist);
                         const chipG = el('g', { cursor: 'pointer' }, wg);
                         el('rect', {
-                            x: col.x + 11, y: py, width: 148, height: 20, rx: 4,
-                            fill: dSel ? meta.color : (T.isDark ? '#25242c' : '#f3efe6'),
-                            stroke: dSel ? meta.color : T.cardStroke,
-                            'stroke-width': 1
+                            x: col.x + 10, y: py, width: 174, height: chipH, rx: 4,
+                            fill: dSel ? meta.color : (isHit ? T.cardFocusFill : (T.isDark ? '#25242c' : '#f3efe6')),
+                            stroke: dSel ? '#facc15' : (isHit ? T.accent : T.cardStroke),
+                            'stroke-width': dSel ? 1.8 : (isHit ? 1.5 : 1)
                         }, chipG);
+
+                        const pipCol = dSel ? '#ffffff' : (ovMode === 'watch' ? WATCH_COLORS[dist.watch] : CLASS_COLORS[dist.social]);
+                        el('rect', { x: col.x + 12.5, y: py + 3.5, width: 3.2, height: chipH - 7, rx: 1.5, fill: pipCol }, chipG);
+
                         const ct = el('text', {
-                            x: col.x + 17, y: py + 13.2,
+                            x: col.x + 19,
+                            y: chipH >= 30 ? (py + 13) : (py + chipH * 0.67),
                             fill: dSel ? '#ffffff' : T.textPrimary,
-                            'font-size': '8.8', 'font-weight': dSel ? '700' : '600'
+                            'font-size': n >= 7 ? '8.4' : '8.7',
+                            'font-weight': dSel ? '700' : '600'
                         }, chipG);
-                        ct.textContent = (ovMode === 'watch' && did === 'fallen') ? 'Fallen [ZERO WATCH]' : dist.name;
-                        chipG.addEventListener('click', (ev) => {
-                            ev.stopPropagation();
-                            selectDistrict(did, true);
-                        });
-                        chipG.addEventListener('mouseenter', (ev) => { ev.stopPropagation(); showTooltip(dist, ev); });
-                        chipG.addEventListener('mousemove', moveTooltip);
-                        chipG.addEventListener('mouseleave', hideTooltip);
+                        ct.textContent = trunc(dist.name, 22);
+
+                        if (chipH >= 30) {
+                            const cSub = el('text', {
+                                x: col.x + 19, y: py + 24.5,
+                                fill: dSel ? 'rgba(255,255,255,0.88)' : T.textMuted,
+                                'font-size': '7.4', 'font-weight': '500'
+                            }, chipG);
+                            cSub.textContent = trunc(ovMode === 'watch' ? `Watch: ${dist.watch}` : dist.type, 28);
+                        }
+
+                        const rightTag = ovMode === 'watch'
+                            ? (watchShort[dist.watch] || dist.watch)
+                            : (classShort[dist.social] || dist.social);
+                        const rCol = dSel ? 'rgba(255,255,255,0.92)' : (ovMode === 'watch' ? WATCH_COLORS[dist.watch] : T.textMuted);
+                        const rt = el('text', {
+                            x: col.x + 179,
+                            y: chipH >= 30 ? (py + 13) : (py + chipH * 0.65),
+                            fill: rCol,
+                            'font-size': '6.8', 'font-weight': '700',
+                            'text-anchor': 'end'
+                        }, chipG);
+                        rt.textContent = rightTag;
+
+                        bindDistrictNode(chipG, dist);
                     });
 
-                    wg.addEventListener('click', () => selectDistrict(wObj.picks[0], true));
+                    wg.addEventListener('click', () => {
+                        if (wardDists[0]) selectDistrict(wardDists[0].id, true);
+                    });
                 });
             });
 
-            // 5. Right Margin: City of the Dead (Outside Syrania) + Engineering Scale Box
-            const cotdSel = ['dragon-crypts', 'haldens-tomb'].includes(state.selectedId);
-            const cotdG = el('g', { cursor: 'pointer' });
+            // 5. Right Margin: City of the Dead (All 2 Necropolis Districts) + Engineering Scale & Legend Box
+            const cotdDists = DISTRICTS.filter(d => d.ward === 'City of the Dead');
+            const cotdColor = REGION_META["City of the Dead"].color;
+            const cotdSel = cotdDists.some(d => d.id === state.selectedId);
             el('rect', {
-                x: 1106, y: 154, width: 196, height: 140, rx: 8,
+                x: 1204, y: 148, width: 202, height: 202, rx: 8,
                 fill: cotdSel ? T.cardFocusFill : T.cotdBg,
-                stroke: cotdSel ? T.accent : REGION_META["City of the Dead"].color,
+                stroke: cotdSel ? T.accent : cotdColor,
                 'stroke-width': cotdSel ? 2.2 : 1.4
-            }, cotdG);
+            });
             [
-                { y: 174, t: 'CITY OF THE DEAD', s: '9.8', w: '800', c: T.cotdText },
-                { y: 189, t: 'Pop. 800 · Outside Syrania', s: '8.5', w: '600', c: T.textMuted },
-                { y: 210, t: '• Dragon Crypts (Cliffs)', s: '9', w: '600', c: T.textPrimary },
-                { y: 226, t: "• Halden's Tomb & Warden Spire", s: '9', w: '600', c: T.textPrimary },
-                { y: 248, t: ovMode === 'climate' ? 'Wind-Swept Cliff Tombs' : (ovMode === 'watch' ? 'Warden Gaia vs. Lich Gath' : 'Skycoaches & flight fail here'), s: '8.5', w: '500', c: T.rivalText },
-                { y: 264, t: 'Darkeye illicitly sipped below', s: '8.2', w: '500', c: T.textMuted }
+                { y: 167, t: 'CITY OF THE DEAD', s: '9.6', w: '800', c: T.cotdText },
+                { y: 181, t: 'Pop. 800 \u00B7 Outside Syrania', s: '8.3', w: '600', c: T.textMuted },
+                { y: 195, t: ovMode === 'climate' ? 'Wind-Swept Cliff Tombs' : (ovMode === 'watch' ? 'Warden Gaia vs. Lich Gath' : 'Skycoaches & flight fail here'), s: '8.2', w: '600', c: T.rivalText }
             ].forEach(ln => {
-                const tt = el('text', { x: 1120, y: ln.y, fill: ln.c, 'font-size': ln.s, 'font-weight': ln.w }, cotdG);
+                const tt = el('text', { x: 1216, y: ln.y, fill: ln.c, 'font-size': ln.s, 'font-weight': ln.w });
                 tt.textContent = ln.t;
             });
-            cotdG.addEventListener('click', () => selectDistrict('dragon-crypts', true));
+
+            const cotdSubs = {
+                'dragon-crypts': "Warden Tower \u00B7 60 Families",
+                'haldens-tomb': "Halden Vault & Gath's Cult"
+            };
+            cotdDists.forEach((dist, ci) => {
+                const py = 207 + ci * 48;
+                const dSel = state.selectedId === dist.id;
+                const isHit = hasQuery && matchesSearch(dist);
+                const cg = el('g', { cursor: 'pointer' });
+                el('rect', {
+                    x: 1215, y: py, width: 180, height: 42, rx: 5,
+                    fill: dSel ? cotdColor : (isHit ? T.cardFocusFill : T.cardFill),
+                    stroke: dSel ? '#facc15' : (isHit ? T.accent : T.cardStroke),
+                    'stroke-width': dSel ? 1.8 : 1.1
+                }, cg);
+                const t1 = el('text', { x: 1225, y: py + 17, fill: dSel ? '#ffffff' : T.textPrimary, 'font-size': '9.4', 'font-weight': '700' }, cg);
+                t1.textContent = dist.name;
+                const t2 = el('text', { x: 1225, y: py + 31, fill: dSel ? 'rgba(255,255,255,0.88)' : T.textMuted, 'font-size': '8', 'font-weight': '500' }, cg);
+                t2.textContent = cotdSubs[dist.id] || dist.type;
+                bindDistrictNode(cg, dist);
+            });
+            [
+                { y: 318, t: 'No aerial flight past cliff edge', c: T.rivalText },
+                { y: 334, t: 'Darkeye sipped in shadows below', c: T.textMuted }
+            ].forEach(ln => {
+                const nt = el('text', { x: 1216, y: ln.y, fill: ln.c, 'font-size': '8.1', 'font-weight': '500' });
+                nt.textContent = ln.t;
+            });
 
             // Architectural Reference Key Card below City of the Dead
-            el('rect', { x: 1106, y: 312, width: 196, height: 242, rx: 8, fill: T.keyBg, stroke: T.keyStroke, 'stroke-width': 1.2 });
+            el('rect', { x: 1204, y: 362, width: 202, height: 414, rx: 8, fill: T.keyBg, stroke: T.keyStroke, 'stroke-width': 1.2 });
             [
-                { y: 334, t: 'VERTICAL CITY METRICS', s: '9.2', w: '800', c: T.accent },
-                { y: 356, t: 'Settled Rolls: 190,600', s: '9', w: '600', c: T.textPrimary },
-                { y: 372, t: 'Total Metropolis: 211,850', s: '9', w: '600', c: T.textPrimary },
-                { y: 394, t: 'Spire Height: 100 ft to ~1 mi', s: '8.6', w: '500', c: T.textSecondary },
-                { y: 410, t: 'Wall Taper: 15ft > 10ft > 5ft', s: '8.6', w: '500', c: T.textSecondary },
-                { y: 426, t: 'Sky-Safety: 25-galifar bounty', s: '8.6', w: '500', c: T.textSecondary },
-                { y: 452, t: 'SHARN WATCH: 2,126 ACTIVE', s: '8.8', w: '700', c: T.skyText },
-                { y: 468, t: '504 Sword · 576 Daggerwatch', s: '8.3', w: '500', c: T.textMuted },
-                { y: 484, t: '450 Warden · 596 Black Arch', s: '8.3', w: '500', c: T.textMuted },
-                { y: 502, t: '+500 Deneith Blademarks', s: '8.3', w: '600', c: T.textPrimary },
-                { y: 518, t: '+60 Kundarak Silver Guard', s: '8.3', w: '600', c: T.textPrimary },
-                { y: 538, t: 'Click any chip to open guide', s: '8.2', w: '500', c: T.accent }
+                { y: 384, t: 'VERTICAL CITY METRICS', s: '9.2', w: '800', c: T.accent },
+                { y: 405, t: 'Districts Shown: 97 / 97', s: '8.9', w: '700', c: T.textPrimary },
+                { y: 421, t: 'Stacked Wards: 20 / 20', s: '8.8', w: '600', c: T.textSecondary },
+                { y: 441, t: 'Settled Rolls: 190,600', s: '8.9', w: '600', c: T.textPrimary },
+                { y: 457, t: 'Total Metropolis: 211,850', s: '8.9', w: '600', c: T.textPrimary },
+                { y: 478, t: 'Spire Height: 100 ft to ~1 mi', s: '8.5', w: '500', c: T.textSecondary },
+                { y: 494, t: 'Wall Taper: 15ft > 10ft > 5ft', s: '8.5', w: '500', c: T.textSecondary },
+                { y: 510, t: 'Sky-Safety: 25-galifar bounty', s: '8.5', w: '500', c: T.textSecondary },
+                { y: 536, t: 'SHARN WATCH: 2,126 ACTIVE', s: '8.8', w: '700', c: T.skyText },
+                { y: 553, t: '504 Sword \u00B7 576 Daggerwatch', s: '8.3', w: '500', c: T.textMuted },
+                { y: 569, t: '450 Warden \u00B7 596 Black Arch', s: '8.3', w: '500', c: T.textMuted },
+                { y: 587, t: '+500 Deneith Blademarks', s: '8.3', w: '600', c: T.textPrimary },
+                { y: 603, t: '+60 Kundarak Silver Guard', s: '8.3', w: '600', c: T.textPrimary },
+                { y: 632, t: 'CUTAWAY READING GUIDE', s: '8.8', w: '800', c: T.accent },
+                { y: 650, t: '\u25AE Left pip: Class (or Watch status)', s: '8.1', w: '500', c: T.textSecondary },
+                { y: 666, t: '\u25AE Search dims non-matching tiles', s: '8.1', w: '500', c: T.textSecondary },
+                { y: 682, t: '\u25AE Gold frame: Active selection', s: '8.1', w: '500', c: T.textSecondary },
+                { y: 710, t: 'Click any of the 97 district tiles', s: '8.3', w: '600', c: T.accent },
+                { y: 725, t: 'to read its overview blurb & guide.', s: '8.3', w: '500', c: T.textMuted }
             ].forEach(ln => {
-                const tt = el('text', { x: 1120, y: ln.y, fill: ln.c, 'font-size': ln.s, 'font-weight': ln.w });
+                const tt = el('text', { x: 1216, y: ln.y, fill: ln.c, 'font-size': ln.s, 'font-weight': ln.w });
                 tt.textContent = ln.t;
             });
 
             // 6. Subterranean Tiers: Down Below (Sewers + Depths) & Upper Cogs (Ashblack / Blackbones / Khyber's Gate)
-            [
-                { id: 'the-sewers', x: 178, w: 548, title: 'The Sewers (Down Below)', desc: ovMode === 'watch' ? 'Water Purifiers Patrolled · Quiet Folk' : (ovMode === 'history' ? 'Halfling/Shifter Clans & Old Aqueducts' : 'Quiet Folk Goblins & Rival Sewer Clans (Drainage Pipes)'), col: '#57534e' },
-                { id: 'the-depths', x: 740, w: 562, title: 'The Depths (Old Sharn Ruins)', desc: ovMode === 'watch' ? 'ZERO WATCH · SEALED RUINS' : (ovMode === 'history' ? "Ja'shaarat (10,000+ Yrs) & War of the Mark Vaults" : "Ancient Goblinoid Ja'shaarat & War of the Mark Seal Vaults"), col: '#9a3412' }
-            ].forEach(sub => {
-                const isSel = state.selectedId === sub.id;
+            const downBelowMeta = {
+                'the-sewers': {
+                    x: 174, w: 608,
+                    title: 'The Sewers (Down Below)',
+                    desc: ovMode === 'watch'
+                        ? 'Water Purifiers Patrolled \u00B7 Quiet Folk'
+                        : (ovMode === 'history' ? 'Halfling/Shifter Clans & Old Aqueducts' : 'Quiet Folk Goblins & Rival Sewer Clans (Drainage Pipes)'),
+                    col: '#57534e'
+                },
+                'the-depths': {
+                    x: 794, w: 612,
+                    title: 'The Depths (Old Sharn Ruins)',
+                    desc: ovMode === 'watch'
+                        ? 'ZERO WATCH \u00B7 SEALED RUINS'
+                        : (ovMode === 'history' ? "Ja'shaarat (10,000+ Yrs) & War of the Mark Vaults" : "Ancient Goblinoid Ja'shaarat & War of the Mark Seal Vaults"),
+                    col: '#9a3412'
+                }
+            };
+            DISTRICTS.filter(d => d.ward === 'Down Below').forEach(dist => {
+                const sub = downBelowMeta[dist.id] || { x: 174, w: 608, title: dist.name, desc: dist.type, col: '#57534e' };
+                const isSel = state.selectedId === dist.id;
+                const isHit = hasQuery && matchesSearch(dist);
                 const g = el('g', { cursor: 'pointer' });
                 el('rect', {
-                    x: sub.x, y: 580, width: sub.w, height: 58, rx: 6,
+                    x: sub.x, y: 800, width: sub.w, height: 70, rx: 6,
                     fill: isSel ? T.cardFocusFill : T.cardFill,
-                    stroke: isSel ? T.accent : sub.col,
-                    'stroke-width': isSel ? 2.2 : 1.3
+                    stroke: isSel ? T.accent : (isHit ? T.accent : sub.col),
+                    'stroke-width': isSel ? 2.2 : (isHit ? 1.8 : 1.3)
                 }, g);
-                const t1 = el('text', { x: sub.x + 14, y: 602, fill: T.textPrimary, 'font-size': '10.2', 'font-weight': '700' }, g);
+                const t1 = el('text', { x: sub.x + 14, y: 825, fill: T.textPrimary, 'font-size': '10.4', 'font-weight': '700' }, g);
                 t1.textContent = sub.title;
-                const t2 = el('text', { x: sub.x + 14, y: 620, fill: ovMode === 'watch' ? T.rivalText : T.textSecondary, 'font-size': '9' }, g);
+                const t2 = el('text', { x: sub.x + 14, y: 845, fill: ovMode === 'watch' ? T.rivalText : T.textSecondary, 'font-size': '9' }, g);
                 t2.textContent = sub.desc;
-                g.addEventListener('click', () => selectDistrict(sub.id, true));
-                g.addEventListener('mouseenter', e => { const d = DISTRICT_BY_ID[sub.id]; if (d) showTooltip(d, e); });
-                g.addEventListener('mousemove', moveTooltip);
-                g.addEventListener('mouseleave', hideTooltip);
+                bindDistrictNode(g, dist);
             });
 
             // Upper Cogs Volcanic Bedrock Chamber
-            el('rect', { x: 178, y: 652, width: 1124, height: 92, rx: 8, fill: T.cogsBg, stroke: T.cogsStroke, 'stroke-width': 1.5 });
-            const cogsTop = el('text', { x: 192, y: 671, fill: T.cogsText, 'font-size': '9.5', 'font-weight': '800', 'letter-spacing': '1.2' });
+            el('rect', { x: 174, y: 882, width: 1232, height: 96, rx: 8, fill: T.cogsBg, stroke: T.cogsStroke, 'stroke-width': 1.5 });
+            const cogsTop = el('text', { x: 188, y: 901, fill: T.cogsText, 'font-size': '9.5', 'font-weight': '800', 'letter-spacing': '1.2' });
             cogsTop.textContent = ovMode === 'watch'
-                ? 'UPPER COGS (POP. 6,200) • ZERO SHARN WATCH GARRISON • NOLAN TORANAK'
+                ? 'UPPER COGS (POP. 6,200) \u2022 ZERO SHARN WATCH GARRISON \u2022 NOLAN TORANAK'
                 : (ovMode === 'climate'
-                    ? 'UPPER COGS • OPPRESSIVE VOLCANIC HEAT & MAGMA CONDUITS'
-                    : 'THE COGS & VOLCANIC LAKE OF MAGMA (POP. 6,200) • CANNITH FORGES & KHYBER UNDERCITY');
+                    ? 'UPPER COGS \u2022 OPPRESSIVE VOLCANIC HEAT & MAGMA CONDUITS'
+                    : 'THE COGS & VOLCANIC LAKE OF MAGMA (POP. 6,200) \u2022 CANNITH FORGES & KHYBER UNDERCITY');
 
-            [
-                { id: 'ashblack',     x: 192, w: 356, title: 'Ashblack',      sub: 'Cannith Forgehold, Keldoran & Volcanic Heat' },
-                { id: 'blackbones',   x: 562, w: 356, title: 'Blackbones',    sub: "Pool of Onatar's Tears, Red Hammer & Warforged" },
-                { id: 'khybers-gate', x: 932, w: 356, title: "Khyber's Gate", sub: 'Shamukaar, Daask, Closed Circle & Lords of Dust' }
-            ].forEach(cog => {
-                const isSel = state.selectedId === cog.id;
+            const cogSubs = {
+                ashblack: 'Cannith Forgehold, Keldoran & Volcanic Heat',
+                blackbones: "Pool of Onatar's Tears, Red Hammer & Warforged",
+                'khybers-gate': 'Shamukaar, Daask, Closed Circle & Lords of Dust'
+            };
+            DISTRICTS.filter(d => d.ward === 'Upper Cogs').forEach((dist, ci) => {
+                const cx = 188 + ci * 405;
+                const isSel = state.selectedId === dist.id;
+                const isHit = hasQuery && matchesSearch(dist);
                 const g = el('g', { cursor: 'pointer' });
                 el('rect', {
-                    x: cog.x, y: 682, width: cog.w, height: 50, rx: 6,
+                    x: cx, y: 910, width: 394, height: 56, rx: 6,
                     fill: isSel ? '#431407' : '#2c1309',
-                    stroke: isSel ? '#facc15' : '#ea580c',
-                    'stroke-width': isSel ? 2.2 : 1.2
+                    stroke: isSel ? '#facc15' : (isHit ? T.accent : '#ea580c'),
+                    'stroke-width': isSel ? 2.2 : (isHit ? 1.8 : 1.2)
                 }, g);
-                const ct1 = el('text', { x: cog.x + 12, y: 702, fill: '#fef3c7', 'font-size': '10.2', 'font-weight': '700' }, g);
-                ct1.textContent = cog.title;
-                const ct2 = el('text', { x: cog.x + 12, y: 720, fill: '#fdba74', 'font-size': '8.8' }, g);
-                ct2.textContent = ovMode === 'watch' ? 'Zero Watch Patrols · Private Guards Only' : cog.sub;
-                g.addEventListener('click', () => selectDistrict(cog.id, true));
-                g.addEventListener('mouseenter', e => { const d = DISTRICT_BY_ID[cog.id]; if (d) showTooltip(d, e); });
-                g.addEventListener('mousemove', moveTooltip);
-                g.addEventListener('mouseleave', hideTooltip);
+                const ct1 = el('text', { x: cx + 14, y: 932, fill: '#fef3c7', 'font-size': '10.4', 'font-weight': '700' }, g);
+                ct1.textContent = dist.name;
+                const ct2 = el('text', { x: cx + 14, y: 951, fill: '#fdba74', 'font-size': '8.9' }, g);
+                ct2.textContent = ovMode === 'watch' ? 'Zero Watch Patrols \u00B7 Private Guards Only' : (cogSubs[dist.id] || dist.type);
+                bindDistrictNode(g, dist);
             });
         }
 
@@ -13579,6 +13828,15 @@
                             <button onclick="copyDistrictShareLink('${d.id}', this)" title="Copy shareable link to this district" class="atlas-btn px-2 py-1 text-[11px]">Copy Link</button>
                         </div>
                     </div>
+                </div>
+
+                <!-- Canonical Synthesis Overview -->
+                <div class="atlas-card p-3.5 space-y-1.5" style="border-left: 3px solid ${regMeta.color};">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="atlas-eyebrow ink-accent">District Overview</h3>
+                        <span class="atlas-mono text-[10px] ink-muted">${scot && scot.page ? scot.page : d.ward}</span>
+                    </div>
+                    <p class="text-[12px] ink-primary leading-relaxed">${DISTRICT_BLURBS[d.id] || d.desc}</p>
                 </div>
 
                 <!-- Quick Stats Grid -->
@@ -15436,6 +15694,7 @@
                             </div>
                             <button onclick="toggleFolioItem('districts', '${d.id}')" class="no-print text-[10.5px] font-medium hover:underline" style="color: var(--danger)">Remove</button>
                         </div>
+                        <p class="text-[11.5px] ink-primary leading-relaxed">${DISTRICT_BLURBS[id] || d.desc}</p>
                         ${s ? `
                             <p class="atlas-quote text-[11px] leading-relaxed">"${s.firstImpression}"</p>
                             <div class="text-[10.5px] ink-secondary"><strong class="ink-primary">Buildings Census:</strong> ${s.buildings.join('; ')}</div>
@@ -15444,7 +15703,7 @@
                                 ${s.venues.map(v => `<div class="text-[10.5px] ink-secondary"><strong class="ink-primary">${v.name}</strong> (<em>${v.role}</em>): ${v.detail}</div>`).join('')}
                             </div>
                             <div class="text-[10.5px] pt-1" style="color: var(--brass)"><strong class="ink-primary">Local Ways &amp; History:</strong> ${s.loreNotes}</div>
-                        ` : `<p class="text-[11px] ink-secondary">${d.desc}</p>`}
+                        ` : ''}
                     </div>
                 `;
             }).join('');
@@ -15522,14 +15781,12 @@
                     const d = DISTRICT_BY_ID[id];
                     const s = SCOT_DETAILS[id];
                     if (!d) return;
-                    lines.push(`### ${d.name} (${d.region} — ${d.ward})`);
+                    lines.push(`### ${d.name} (${d.region} — ${d.ward})`, DISTRICT_BLURBS[id] || d.desc, '');
                     if (s) {
                         lines.push(`> "${s.firstImpression}"`, '', `- **District Type:** ${s.districtType || d.type}`, `- **Buildings Census:** ${s.buildings.join('; ')}`);
                         if (s.namedTowers && s.namedTowers.length) lines.push(`- **Named Towers:** ${s.namedTowers.join(', ')}`);
                         s.venues.forEach(v => lines.push(`- **${v.name}** (${v.role}): ${v.detail}`));
                         lines.push(`- **Local History:** ${s.loreNotes}`, '');
-                    } else {
-                        lines.push(d.desc, '');
                     }
                 });
             }
@@ -15613,6 +15870,7 @@
                     <span class="ink-faint">&middot;</span>
                     <span style="color:${WATCH_COLORS[d.watch]}">Watch: ${d.watch}</span>
                 </div>
+                <div class="text-[10.5px] ink-secondary leading-snug mt-1.5 pt-1 hairline-t" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${d.desc}</div>
             `;
             tip.classList.remove('hidden');
             moveTooltip(e);
@@ -15621,8 +15879,8 @@
         function moveTooltip(e) {
             const tip = document.getElementById('hoverTooltip');
             if (!tip || tip.classList.contains('hidden')) return;
-            const x = Math.min(window.innerWidth - 270, e.clientX + 14);
-            const y = Math.min(window.innerHeight - 90, e.clientY + 14);
+            const x = Math.min(window.innerWidth - 304, e.clientX + 14);
+            const y = Math.min(window.innerHeight - 130, e.clientY + 14);
             tip.style.left = `${x}px`;
             tip.style.top = `${y}px`;
         }
