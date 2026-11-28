@@ -15777,13 +15777,15 @@
             // Subtle Geopolitical Zone Panels (Semantic Tiers)
             const zones = state.dmMode ? (T.isDark ? [
                 { x: 18,  y: 18,  w: 635, h: 175, fill: '#d1a45c', label: 'HIGH SOCIETY, CROWN & CIVIC SEAT' },
-                { x: 668, y: 18,  w: 634, h: 495, fill: '#38bdf8', label: 'DRAGONMARKED HOUSES, MORGRAVE & ADVENTURER GUILDS' },
+                { x: 668, y: 18,  w: 634, h: 300, fill: '#38bdf8', label: 'DRAGONMARKED HOUSES' },
+                { x: 668, y: 330, w: 634, h: 183, fill: '#2dd4bf', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' },
                 { x: 18,  y: 205, w: 300, h: 308, fill: '#34d399', label: 'PUBLIC FAITH & LAW' },
                 { x: 332, y: 205, w: 322, h: 382, fill: '#fb7185', label: 'POWER BROKERS & SYNDICATE PIVOT' },
                 { x: 18,  y: 525, w: 1284, h: 215, fill: '#c084fc', label: 'UNDERWORLD TURF WAR & SHADOW CONSPIRACIES' }
             ] : [
                 { x: 18,  y: 18,  w: 635, h: 175, fill: '#9a671f', label: 'HIGH SOCIETY, CROWN & CIVIC SEAT' },
-                { x: 668, y: 18,  w: 634, h: 495, fill: '#0284c7', label: 'DRAGONMARKED HOUSES, MORGRAVE & ADVENTURER GUILDS' },
+                { x: 668, y: 18,  w: 634, h: 300, fill: '#0284c7', label: 'DRAGONMARKED HOUSES' },
+                { x: 668, y: 330, w: 634, h: 183, fill: '#0f766e', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' },
                 { x: 18,  y: 205, w: 300, h: 308, fill: '#059669', label: 'PUBLIC FAITH & LAW' },
                 { x: 332, y: 205, w: 322, h: 382, fill: '#be123c', label: 'POWER BROKERS & SYNDICATE PIVOT' },
                 { x: 18,  y: 525, w: 1284, h: 215, fill: '#6d28d9', label: 'UNDERWORLD TURF WAR & SHADOW CONSPIRACIES' }
@@ -15791,12 +15793,14 @@
                 { x: 18,  y: 18,  w: 635, h: 170, fill: '#d1a45c', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
                 { x: 18,  y: 202, w: 635, h: 180, fill: '#34d399', label: 'CROWN LAW & CITY WATCH' },
                 { x: 18,  y: 396, w: 635, h: 140, fill: '#fb7185', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
-                { x: 668, y: 18,  w: 634, h: 518, fill: '#38bdf8', label: 'DRAGONMARKED HOUSES, MORGRAVE & ADVENTURER GUILDS' }
+                { x: 668, y: 18,  w: 634, h: 318, fill: '#38bdf8', label: 'DRAGONMARKED HOUSES' },
+                { x: 668, y: 350, w: 634, h: 186, fill: '#a78bfa', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' }
             ] : [
                 { x: 18,  y: 18,  w: 635, h: 170, fill: '#9a671f', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
                 { x: 18,  y: 202, w: 635, h: 180, fill: '#059669', label: 'CROWN LAW & CITY WATCH' },
                 { x: 18,  y: 396, w: 635, h: 140, fill: '#be123c', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
-                { x: 668, y: 18,  w: 634, h: 518, fill: '#0284c7', label: 'DRAGONMARKED HOUSES, MORGRAVE & ADVENTURER GUILDS' }
+                { x: 668, y: 18,  w: 634, h: 318, fill: '#0284c7', label: 'DRAGONMARKED HOUSES' },
+                { x: 668, y: 350, w: 634, h: 186, fill: '#6d28d9', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' }
             ]);
             zones.forEach(z => {
                 el('rect', {
@@ -15820,17 +15824,17 @@
                 "kings-citadel":         [210, 345],
                 "sharn-watch":           [475, 255],
 
-                "morgrave-university":   [810, 82],
-                "house-lyrandar":        [1020, 82],
-                "house-orien":           [1180, 160],
-                "house-kundarak":        [845, 200],
-                "house-sivis":           [775, 295],
-                "house-cannith":         [970, 295],
-                "clifftop-guild":        [1140, 255],
-                "house-tharashk":        [1195, 360],
-                "deathsgate-guild":      [1175, 465],
-                "wizards-circles":       [925, 455],
-                "house-deneith":         [745, 415],
+                "house-kundarak":        [795, 76],
+                "house-lyrandar":        [1005, 76],
+                "house-orien":           [1185, 132],
+                "house-sivis":           [790, 166],
+                "house-cannith":         [990, 184],
+                "house-deneith":         [790, 272],
+                "house-tharashk":        [1145, 272],
+                "morgrave-university":   [825, 388],
+                "clifftop-guild":        [1145, 388],
+                "wizards-circles":       [825, 474],
+                "deathsgate-guild":      [1145, 474],
 
                 "the-aurum":             [505, 355],
                 "boromar-clan":          [495, 445],
@@ -15846,6 +15850,19 @@
                 "dragon-below":          [1020, 695],
                 "children-of-winter":    [125, 695]
             };
+            const dmZoneBounds = {
+                "house-kundarak":      [775, 1195, 58, 296],
+                "house-lyrandar":      [775, 1195, 58, 296],
+                "house-orien":         [775, 1195, 58, 296],
+                "house-sivis":         [775, 1195, 58, 296],
+                "house-cannith":       [775, 1195, 58, 296],
+                "house-deneith":       [775, 1195, 58, 296],
+                "house-tharashk":      [775, 1195, 58, 296],
+                "morgrave-university": [775, 1195, 372, 492],
+                "clifftop-guild":      [775, 1195, 372, 492],
+                "wizards-circles":     [775, 1195, 372, 492],
+                "deathsgate-guild":    [775, 1195, 372, 492]
+            };
             const playerSeeds = {
                 "sovereign-host":        [140, 82],
                 "silver-flame":          [140, 146],
@@ -15859,17 +15876,17 @@
                 "boromar-clan":          [210, 480],
                 "daask":                 [485, 480],
 
-                "morgrave-university":   [810, 80],
-                "house-lyrandar":        [1025, 80],
-                "house-orien":           [1185, 158],
-                "house-kundarak":        [845, 198],
-                "house-sivis":           [780, 292],
-                "house-cannith":         [975, 292],
-                "clifftop-guild":        [1145, 255],
-                "house-tharashk":        [1195, 368],
-                "house-deneith":         [775, 414],
-                "wizards-circles":       [935, 488],
-                "deathsgate-guild":      [1170, 488]
+                "house-kundarak":        [795, 78],
+                "house-lyrandar":        [1005, 78],
+                "house-orien":           [1185, 134],
+                "house-sivis":           [790, 170],
+                "house-cannith":         [990, 190],
+                "house-deneith":         [790, 286],
+                "house-tharashk":        [1145, 286],
+                "morgrave-university":   [825, 412],
+                "clifftop-guild":        [1145, 412],
+                "wizards-circles":       [825, 496],
+                "deathsgate-guild":      [1145, 496]
             };
             const playerZoneBounds = {
                 "sovereign-host":        [118, 545, 60, 168],
@@ -15880,7 +15897,18 @@
                 "kings-citadel":         [118, 545, 244, 362],
                 "sharn-watch":           [118, 545, 244, 362],
                 "boromar-clan":          [118, 545, 446, 514],
-                "daask":                 [118, 545, 446, 514]
+                "daask":                 [118, 545, 446, 514],
+                "house-kundarak":        [775, 1195, 60, 314],
+                "house-lyrandar":        [775, 1195, 60, 314],
+                "house-orien":           [775, 1195, 60, 314],
+                "house-sivis":           [775, 1195, 60, 314],
+                "house-cannith":         [775, 1195, 60, 314],
+                "house-deneith":         [775, 1195, 60, 314],
+                "house-tharashk":        [775, 1195, 60, 314],
+                "morgrave-university":   [775, 1195, 392, 514],
+                "clifftop-guild":        [775, 1195, 392, 514],
+                "wizards-circles":       [775, 1195, 392, 514],
+                "deathsgate-guild":      [775, 1195, 392, 514]
             };
             const seeds = state.dmMode ? dmSeeds : playerSeeds;
 
@@ -15925,7 +15953,7 @@
                         forces[f.id].fx += (s[0] - pos[f.id].x) * 0.08;
                         forces[f.id].fy += (s[1] - pos[f.id].y) * 0.08;
                     }
-                    const bnd = !state.dmMode ? (playerZoneBounds[f.id] || [775, 1195, 60, 514]) : [118, W - 118, 58, H - 60];
+                    const bnd = state.dmMode ? (dmZoneBounds[f.id] || [118, W - 118, 58, H - 60]) : (playerZoneBounds[f.id] || [775, 1195, 60, 514]);
                     pos[f.id].x = Math.max(bnd[0], Math.min(bnd[1], pos[f.id].x + forces[f.id].fx * 0.4));
                     pos[f.id].y = Math.max(bnd[2], Math.min(bnd[3], pos[f.id].y + forces[f.id].fy * 0.4));
                 });
