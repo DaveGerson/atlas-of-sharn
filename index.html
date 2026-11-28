@@ -711,10 +711,16 @@
                                 Sharn Power Web &mdash; Alliances &amp; Rivalries
                             </h2>
                             <p id="webSubtitle" class="text-[11px] ink-muted mt-0.5">
-                                Political web of Sharn's public powers—Crown, Dragonmarked Houses, academies, and street syndicates. Hover or click any strand to inspect what binds or divides them, or click a faction to isolate its ties.
+                                Political web of Sharn's powers—Crown, Dragonmarked Houses, academies, and street syndicates. Hover or click any strand to inspect what binds or divides them, or click a faction to isolate its ties.
                             </p>
                         </div>
-                        <div id="webFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
+                        <div class="flex flex-col items-start lg:items-end gap-1.5">
+                            <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)]" role="tablist" aria-label="Power Web Board">
+                                <button id="btnWebBoardCity" onclick="setWebBoard('city')" class="atlas-chip is-active px-2.5 py-1 text-[11px] font-semibold">Sharn City Powers</button>
+                                <button id="btnWebBoardHouses" onclick="setWebBoard('houses')" class="atlas-chip px-2.5 py-1 text-[11px] font-semibold">Dragonmarked Houses &amp; Intrigue</button>
+                            </div>
+                            <div id="webFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
+                        </div>
                     </div>
                     <div id="webSelectedBar" class="hidden atlas-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
                     <div class="w-full overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]" style="box-shadow: var(--shadow-sm);">
@@ -981,7 +987,7 @@
                         <li><button onclick="openFactionDossier('city-council')" class="text-left hover:underline font-semibold ink-primary">City Council &amp; Lord Mayor:</button> 17 ward councilors (3-yr terms) &amp; Lord Mayor Cathan ir'Demell, chosen on 9 Rhaan (Boldrei's Feast).</li>
                         <li><button onclick="openFactionDossier('sixty-families')" class="text-left hover:underline font-semibold ink-primary">The Sixty Families &amp; Tain Gala:</button> Aristocracy centered on Lady Celyria ir'Tain on Skyway<span class="dm-only">; courted from within by <button onclick="openFactionDossier('the-aurum')" class="ink-accent hover:underline font-semibold">The Aurum</button></span>.</li>
                         <li><button onclick="openFactionDossier('boromar-clan')" class="text-left hover:underline font-semibold ink-danger">The Boromar Clan:</button> Halfling syndicate exacting tribute from street thieves across lower wards; locked in a turf war with Droaam's <button onclick="openFactionDossier('daask')" class="ink-warn hover:underline font-semibold">Daask</button>.</li>
-                        <li class="dm-only"><button onclick="openFactionDossier('house-tarkanan')" class="text-left hover:underline font-semibold ink-primary">House Tarkanan</button> &amp; <button onclick="openFactionDossier('the-tyrants')" class="text-left hover:underline font-semibold ink-info">The Tyrants:</button> Aberrant-marked outcasts and Dragoneyes changeling spymasters.</li>
+                        <li><button onclick="openFactionDossier('house-tarkanan')" class="text-left hover:underline font-semibold ink-primary">House Tarkanan</button> &amp; <button onclick="openFactionDossier('the-tyrants')" class="text-left hover:underline font-semibold ink-info">The Tyrants:</button> Rumored aberrant-marked outcasts in Callestan and Dragoneyes' shadowy brokers of secrets and forged papers.</li>
                         <li class="dm-only"><button onclick="openFactionDossier('lords-of-dust')" class="text-left hover:underline font-semibold ink-danger">Lords of Dust</button> &amp; <button onclick="openFactionDossier('emerald-claw')" class="text-left hover:underline font-semibold ink-ok">Emerald Claw:</button> Immortal fiends Zathara &amp; Nethatar in Khyber's Gate; Karrnathi zealot cells in Ocean View &amp; Graywall.</li>
                     </ul>
                 </div>
@@ -8266,7 +8272,7 @@
                 page: "SCoT pp. 86, 112"
             },
 
-            // ---------- HOUSES & GUILDS (11) ----------
+            // ---------- HOUSES & GUILDS (17) ----------
             {
                 id: "house-cannith",
                 name: "House Cannith South",
@@ -8274,7 +8280,7 @@
                 color: "#f97316",
                 hqDistrictId: "highest-towers",
                 territoryIds: ["highest-towers", "dragon-towers", "ashblack", "blackbones", "granite-halls"],
-                allies: ["house-kundarak", "the-tyrants"],
+                allies: ["house-kundarak", "house-lyrandar", "house-orien", "house-sivis", "the-tyrants"],
                 rivals: ["daask", "silver-flame"],
                 summary: "Southern splinter of the House of Making led by Baron Merrix d'Cannith, maintaining Sharn's flying buttresses, alchemical trade, and the volcanic Ashblack Forgehold.",
                 operations: "Protected by Menya d'Cannith's elite Darkwood Watch wand adepts, Merrix secretly operates an active Creation Forge beneath Ashblack and funds the Red Hammer Inn in Blackbones—while Tarya d'Cannith investigates Daask's dragon's blood.",
@@ -8287,8 +8293,8 @@
                 color: "#60a5fa",
                 hqDistrictId: "dragon-towers",
                 territoryIds: ["dragon-towers", "copper-arch", "deathsgate", "cogsgate", "terminus", "wroanns-gate", "stormhold", "oldkeep", "twelve-pillars"],
-                allies: ["sharn-watch", "dreaming-dark"],
-                rivals: ["house-tharashk", "daask"],
+                allies: ["sharn-watch", "house-kundarak", "dreaming-dark"],
+                rivals: ["house-tharashk", "house-medani", "daask"],
                 summary: "Mercenary, bodyguard, and law-enforcement house fielding 500 Blademark soldiers, the Defender's Guild, and nine Sentinel Marshals with jurisdiction across Khorvaire—with 100 Blademarks policing Upper Tavick's Landing.",
                 operations: "Unknown to almost all outsiders, the Sharn enclave was suborned a century ago by Inspired dominator Tirashana; patriarch Sadran d'Deneith and 15 top heirs carry quori spirits and hone psionics in Copper Arch.",
                 page: "SCoT pp. 87–88, 114, 148–149"
@@ -8300,7 +8306,7 @@
                 color: "#d97706",
                 hqDistrictId: "korranath",
                 territoryIds: ["korranath", "dragon-towers", "highhold", "redstone", "precarious", "cogsgate", "holdfast"],
-                allies: ["house-sivis", "house-cannith", "sixty-families"],
+                allies: ["house-sivis", "house-cannith", "house-deneith", "house-tharashk", "sixty-families"],
                 rivals: ["boromar-clan", "house-tarkanan"],
                 summary: "Dwarven House of Warding guarding Khorvaire's richest vaults at the Kundarak Bank of Sharn, high-security cargo depots, and arcane wards and traps.",
                 operations: "Led by formidable Warden Daphanë d'Kundarak and backed by the 60-strong Silver Guard, Kundarak has quietly begun negotiating with anti-monarchy parliamentarians because King Boranel's war debts are overdue.",
@@ -8313,7 +8319,7 @@
                 color: "#0ea5e9",
                 hqDistrictId: "highest-towers",
                 territoryIds: ["highest-towers", "dragon-towers", "ships-towers", "terminus", "azure"],
-                allies: ["house-orien", "sixty-families"],
+                allies: ["house-orien", "house-cannith", "house-vadalis", "sixty-families"],
                 rivals: ["daask"],
                 summary: "Half-elf House of Storm running Sharn's highest airship docking spire, Cliffside's Windwright shipyards, and city weathercraft.",
                 operations: "From Dragon Towers, matriarch Solia d'Lyrandar coordinates airship routes to Stormreach and Five Nations capitals while partnering with House Orien at Terminus to transfer overland freight to air and sea.",
@@ -8326,8 +8332,8 @@
                 color: "#3b82f6",
                 hqDistrictId: "terminus",
                 territoryIds: ["terminus", "dragon-towers", "wroanns-gate", "black-arch", "dancing-shadows", "sunrise"],
-                allies: ["house-lyrandar", "guardians-of-the-gate"],
-                rivals: ["boromar-clan"],
+                allies: ["house-lyrandar", "house-cannith", "house-ghallanda", "guardians-of-the-gate"],
+                rivals: ["boromar-clan", "house-vadalis"],
                 summary: "House of Passage operating Sharn's crackling Terminus Lightning Rail station, courier posts, and overland caravan logistics.",
                 operations: "Twice-daily Lightning Rail arrivals at Terminus funnel foreign travelers, Brelish nobility, and Tavick's Market freight directly into Lower Tavick's Landing—making Orien depots prime targets for smuggling and espionage.",
                 page: "SCoT pp. 96, 98"
@@ -8339,7 +8345,7 @@
                 color: "#8b5cf6",
                 hqDistrictId: "highest-towers",
                 territoryIds: ["highest-towers", "dragon-towers", "dava-gate", "clifftop", "deathsgate", "highhold", "black-arch", "terminus", "wroanns-gate"],
-                allies: ["house-kundarak", "city-council"],
+                allies: ["house-kundarak", "house-cannith", "house-medani", "house-phiarlan", "city-council"],
                 rivals: ["the-tyrants"],
                 summary: "Gnome House of Scribing operating twenty-six speaking-stone message stations, Xen'drik translation offices, and notary halls while fielding Sharn's top barristers.",
                 operations: "Led by cheerfully ruthless Solirion Torralyn d'Sivis; fiercely neutral toward outside powers yet locked in cutthroat internal intrigue among its own gnomes without tarnishing Sivis's reputation.",
@@ -8352,11 +8358,89 @@
                 color: "#84cc16",
                 hqDistrictId: "dragon-towers",
                 territoryIds: ["dragon-towers", "clifftop", "underlook", "deathsgate"],
-                allies: ["clifftop-guild"],
+                allies: ["clifftop-guild", "house-jorasco", "house-kundarak"],
                 rivals: ["house-deneith"],
                 summary: "House of Finding serving as Sharn's premier inquisitives, Xen'drik expedition outfitters, dragonshard prospectors, and chief broker of Droaam's monstrous labor.",
                 operations: "Led by master finder Yevgen Torrn in Dragon Towers alongside ruthless Middle Dura inquisitive Kalaash'arrna of Information Acquisition and Clifftop Xen'drik recruiters who deliberately hire adventurers instead of rival Deneith guards.",
                 page: "SCoT pp. 53, 60, 119"
+            },
+            {
+                id: "house-ghallanda",
+                name: "House Ghallanda",
+                category: "Houses & Guilds",
+                color: "#d97706",
+                hqDistrictId: "underlook",
+                territoryIds: ["underlook", "dragon-towers", "north-market", "callestan", "little-plains", "terminus"],
+                allies: ["house-jorasco", "house-orien"],
+                rivals: [],
+                summary: "Halfling House of Hospitality anchoring Sharn's inns, purified kitchens, and traveler hostels from Ghallanda Hall and The Horse & Hearth to The Broken Anvil.",
+                operations: "Maintains strict neutral sanctuary across multi-tier inns under Keslo d'Ghallanda at Ghallanda Hall, Gaidan d'Ghallanda in North Market, and Hascal d'Ghallanda in Clifftop—funding monthly public heroes' feasts.",
+                page: "SCoT pp. 13, 53, 60, 85"
+            },
+            {
+                id: "house-jorasco",
+                name: "House Jorasco",
+                category: "Houses & Guilds",
+                color: "#10b981",
+                hqDistrictId: "dragon-towers",
+                territoryIds: ["dragon-towers", "clifftop", "black-arch", "deathsgate", "underlook"],
+                allies: ["house-ghallanda", "house-tharashk"],
+                rivals: [],
+                summary: "Halfling House of Healing operating licensed infirmaries, exotic-malady clinics, and beast-mending stalls from Dragon Towers and Clifftop to Black Arch.",
+                operations: "Kurala d'Jorasco tends injured Xen'drik delvers and mounts in Clifftop alongside sister healers in Deathsgate and Black Arch—keeping strict fee schedules while quietly trading favors with House Tharashk and Ghallanda hosts.",
+                page: "SCoT pp. 54, 92, 96, 115"
+            },
+            {
+                id: "house-vadalis",
+                name: "House Vadalis",
+                category: "Houses & Guilds",
+                color: "#84cc16",
+                hqDistrictId: "highwater",
+                territoryIds: ["highwater", "dragon-towers", "the-bazaar", "deathsgate"],
+                allies: ["house-lyrandar"],
+                rivals: ["house-orien"],
+                summary: "House of Handling breeding magebred mounts, griffons, hippogriffs, glidewings, and 18 rush-dispatch gargoyle couriers out of Highwater and The Bazaar.",
+                operations: "Leads aerial-mount sales at Highwater's Pegasus Spire and Maynar's Menagerie in Deathsgate, pitting 18 Bazaar gargoyle couriers directly against House Orien's skybridge runners while aiding Lyrandar aerial craft.",
+                page: "SCoT pp. 13, 55, 92, 115"
+            },
+            {
+                id: "house-phiarlan",
+                name: "House Phiarlan",
+                category: "Houses & Guilds",
+                color: "#8b5cf6",
+                hqDistrictId: "dragon-towers",
+                territoryIds: ["dragon-towers", "smoky-towers", "university-district", "deniyas", "dragon-crypts"],
+                allies: ["house-sivis"],
+                rivals: ["house-thuranni"],
+                summary: "Ancient elf House of Shadow patronizing Menthis theaters, Kavarrah concerts, and elite artisans while guarding House secrets against splinter rivals.",
+                operations: "Cultivates theatrical patronage across Upper and Middle Menthis and maintains the quiet Serpentine Table reconnaissance network behind aristocratic concerts—locked in bloodless intrigue against House Thuranni.",
+                page: "SCoT pp. 67, 115, 175"
+            },
+            {
+                id: "house-thuranni",
+                name: "House Thuranni",
+                category: "Houses & Guilds",
+                color: "#ec4899",
+                hqDistrictId: "dragon-towers",
+                territoryIds: ["dragon-towers", "smoky-towers", "torchfire", "dragoneyes"],
+                allies: [],
+                rivals: ["house-phiarlan", "house-medani"],
+                summary: "Young elf Shadow Schism house born in 972 YK, competing aggressively in Sharn's playhouses, variety shows, and discreet nighttime intelligence contracts.",
+                operations: "Operates shadowed stages across Lower Menthis and Dragoneyes while fencing information and covert wetwork beneath fierce mutual vendettas with House Phiarlan and vigilant Warning Guild watchers.",
+                page: "SCoT pp. 115, 175"
+            },
+            {
+                id: "house-medani",
+                name: "House Medani",
+                category: "Houses & Guilds",
+                color: "#06b6d4",
+                hqDistrictId: "dragon-towers",
+                territoryIds: ["dragon-towers", "ambassador-towers", "dava-gate", "highest-towers"],
+                allies: ["house-sivis"],
+                rivals: ["house-deneith", "house-thuranni"],
+                summary: "Half-elf House of Detection heading the Warning Guild—selling personal threat sweeps, poison screening, and quiet counter-intrigue to embassies and councillors.",
+                operations: "Medani inquisitives inspect Skyway galas, Dava Gate barristers' chambers, and Ambassador Towers diplomats—frequently sparring with Deneith Blademark jurisdiction and tracking House Thuranni assassins.",
+                page: "SCoT pp. 115, 130, 175"
             },
             {
                 id: "morgrave-university",
@@ -9601,7 +9685,9 @@
                             "districtId": "clifftop",
                             "location": "The Drunken Dragon & Kurala's House of Healing",
                             "factionIds": [
-                                      "clifftop-guild"
+                                      "clifftop-guild",
+                                      "house-ghallanda",
+                                      "house-jorasco"
                             ],
                             "role": "Merchants & Hosts",
                             "summary": "Peg-legged Xen'drik veteran Hascal runs adventurers' favorite hiring pub (a prime rumor mill for guilders) while Kurala cures curses, diseases, and mounts alongside Janasar.",
@@ -9614,7 +9700,9 @@
                             "statline": "Halfling Poet-Chef & Innkeeper",
                             "districtId": "underlook",
                             "location": "Ghallanda Hall",
-                            "factionIds": [],
+                            "factionIds": [
+                                      "house-ghallanda"
+                            ],
                             "role": "Merchants & Hosts",
                             "summary": "Poet, diplomat, and master chef overseeing Sharn's oldest Ghallanda outpost—offering three-tier rooms, heroes' feasts, 8 halfling barbarian guards, and 2 clawfoots.",
                             "page": "SCoT p. 60"
@@ -10200,7 +10288,9 @@
                             "statline": "Halfling Hospitality Host & Innkeeper",
                             "districtId": "north-market",
                             "location": "The Horse & Hearth",
-                            "factionIds": [],
+                            "factionIds": [
+                                      "house-ghallanda"
+                            ],
                             "role": "Houses & Guilds",
                             "summary": "Warmhearted Lesser-Marked Ghallanda innkeeper managing North Market's flagship inn alongside his two marked daughters.",
                             "page": "SCoT p. 85"
@@ -10945,9 +11035,22 @@
         /* =========================================================================
            3F. PLAYER-SAFE PROJECTION LAYER (HIDES DM SECRETS UNLESS state.dmMode)
            ========================================================================= */
+        const DRAGONMARKED_HOUSE_IDS = new Set([
+            'house-cannith', 'house-deneith', 'house-kundarak', 'house-sivis',
+            'house-lyrandar', 'house-orien', 'house-vadalis', 'house-ghallanda',
+            'house-jorasco', 'house-tharashk', 'house-phiarlan', 'house-thuranni',
+            'house-medani'
+        ]);
+
         const DM_ONLY_FACTIONS = new Set([
             'the-aurum', 'dreaming-dark', 'lords-of-dust', 'emerald-claw',
-            'children-of-winter', 'dragon-below', 'house-tarkanan', 'the-tyrants'
+            'children-of-winter', 'dragon-below'
+        ]);
+
+        const DM_ONLY_WEB_LINKS = new Set([
+            'house-tarkanan--kings-citadel:ally',
+            'kings-citadel--the-tyrants:ally',
+            'house-cannith--the-tyrants:ally'
         ]);
 
         const DM_ONLY_NPCS = new Set([
@@ -11219,7 +11322,8 @@
             'thurik-davandi': { statline: 'Gnome Master Glamerweaver & Tailor', summary: "Sharn-born master tailor whose Zilargo connections and Menthis patronage carry wide City Council clout." },
             'caskar-halavik': { statline: 'Halfling Former Racer & Ward Champion', summary: "Celebrated Little Plains clawfoot racer lifted into Council prominence for Middle Menthis." },
             'ilyra-boromar': { title: 'City Councilor — Lower Dura & Cliffside', statline: 'Halfling Patrician & Clan Scion', summary: "Eldest daughter of Upper Dura patriarch Saidan Boromar; commands broad economic loyalty down in Lower Dura." },
-            'kilk-councilor': { title: "City Councilor — Lower Tavick's Landing", statline: 'Reclusive Halfling Merchant Councilor', location: "High Halls & Council Hall", summary: "Shrewd, solitary merchant councilor noted for clean accounting and steady cooperation with the Citadel and Guardians." },
+            'kilk-councilor': { title: "City Councilor — Lower Tavick's Landing", statline: 'Reclusive Halfling Merchant Councilor', location: "High Halls & Council Hall", factionIds: ['city-council'], summary: "Shrewd, solitary merchant councilor noted for clean accounting and steady cooperation with the Citadel and Guardians." },
+            'silaena-cazal': { factionIds: ['sharn-watch'] },
             'sadran-d-deneith': { statline: 'Human Patriarch & Sentinel Marshal', summary: "Iron-gray patriarch overseeing 500 Blademark guards, the Defender's Guild, and nine Sentinel Marshals across Sharn." },
             'lalia-tasra-deneith': { statline: 'Human Twin Sentinel Marshals', summary: "Identical twin Sentinel Marshals with Marks of Sentinel—Lalia tracks wilderness fugitives while Tasra knows every alley of Lower Sharn." },
             'talleon-haliar-tonan': { summary: "Strict, unforgiving Brelish spymaster directing the King's Dark Lanterns counterespionage desk out of Andith Tower." },
@@ -11254,6 +11358,8 @@
                 operations: "All major municipal votes and Lord Mayor reviews happen on 9 Rhaan (Boldrei's Feast). Ward seats weigh wealthy spire patronage against busy lower-ward markets."
             },
             'kings-citadel': {
+                allies: ['sharn-watch', 'guardians-of-the-gate', 'wizards-circles'],
+                rivals: ['house-tarkanan'],
                 operations: "Knight-Marshal Sir Banarak Tithon oversees Citadel investigations from Andith Tower, aided by Dark Lantern Chief Talleon Haliar Tonan and Commander Zaira Dane of the King's Wands."
             },
             'sharn-watch': {
@@ -11266,7 +11372,14 @@
                 operations: "Though rivals in commerce and patronage, the Sixty shape Sharn real estate, endowments at Morgrave, and parliamentary sway across Upper Central and Skyway."
             },
             'house-cannith': {
+                allies: ['house-kundarak', 'house-lyrandar', 'house-orien', 'house-sivis'],
                 operations: "Protected by Menya d'Cannith's Darkwood Watch, Baron Merrix d'Cannith maintains Sharn's skybridges and runs the volcanic Ashblack Forgehold beneath the Cogs."
+            },
+            'house-phiarlan': {
+                operations: "Patrons of Upper and Middle Menthis theaters, Kavarrah concerts, and master performers—locked in bitter artistic and guild rivalry with breakaway House Thuranni."
+            },
+            'house-thuranni': {
+                operations: "Aggressive rival elf house staging bold variety acts and shadow-plays across Lower Menthis and Dragoneyes while sparring fiercely with House Phiarlan and the Warning Guild."
             },
             'house-deneith': {
                 operations: "Patriarch Sadran d'Deneith commands 500 Blademarks, 100 Upper Tavick's ward guards, the Defender's Guild, and nine roving Sentinel Marshals from Copper Arch."
@@ -11284,6 +11397,22 @@
             'daask': {
                 summary: "A 260-strong Droaamite gang trading contraband dragon's blood out of Khyber's Gate and clashing violently with older Dura street crews.",
                 operations: "Under elusive boss Cavallah, monstrous ambush teams raid Lower Dura warehouses and taverns from hidden staging dens below the Watch's beat."
+            },
+            'house-tarkanan': {
+                hqDistrictId: 'callestan',
+                territoryIds: ['callestan', 'the-depths', 'fallen', 'downstairs'],
+                allies: [],
+                rivals: ['house-kundarak', 'sixty-families', 'the-tyrants', 'kings-citadel', 'sharn-watch'],
+                summary: "Elusive guild of aberrant-marked thieves, burglars, and hired killers whispered of across Lower Dura and UnderSharn—despised by the Dragonmarked Houses and hunted by the Crown.",
+                operations: "Operating from shifting safe-houses around Callestan and sealed passages near the Depths, Tarkanan cells hire out ruthless heist specialists and high-profile assassins."
+            },
+            'the-tyrants': {
+                hqDistrictId: 'dragoneyes',
+                territoryIds: ['dragoneyes', 'callestan', 'high-walls', 'torchfire', 'ambassador-towers'],
+                allies: ['boromar-clan'],
+                rivals: ['guardians-of-the-gate', 'house-tarkanan', 'house-sivis'],
+                summary: "Secretive Dragoneyes guild of mimics, paper-forgers, and information brokers thriving in Lower Tavick's casinos, theater parlors, and back-alley inns.",
+                operations: "Under a whispered border truce with the Boromar Clan, Tyrant agents peddle forged Sivis travel papers, embassy gossip, and blackmail while fending off Guardians of the Gate inspections."
             },
             'wizards-circles': {
                 summary: "Sharn's two surviving Galifar-era spellcasting guilds—the lawful Esoteric Order of Aureon (white marble tower in Clifftop) and the discreet Guild of Starlight and Shadows (Deathsgate).",
@@ -11303,7 +11432,13 @@
             "clifftop-guild--house-tharashk:ally": { tag: "Xen'drik Expedition Patrons", ref: "Public", note: "House Tharashk's Clifftop post outfits principled explorers heading for Xen'drik, Q'barra, and frontier sites." },
             "house-cannith--silver-flame:rival": { tag: "Treaty & Forge Scrutiny", ref: "Public", note: "Outspoken Silver Flame clerics keep wary eyes on Ashblack's guarded Cannith foundries for Thronehold arms compliance." },
             "boromar-clan--city-council:ally": { tag: "Council Lobbying Rumors", ref: "Public", note: "Patriarchs from Upper Dura maintain close social and parliamentary ties with lower- and middle-ward council seats." },
-            "boromar-clan--daask:rival": { tag: "Street Turf Clash", ref: "Public", note: "Droaamite Daask crews ambush Boromar gambling dens and dock couriers across Lower Dura." }
+            "boromar-clan--daask:rival": { tag: "Street Turf Clash", ref: "Public", note: "Droaamite Daask crews ambush Boromar gambling dens and dock couriers across Lower Dura." },
+            "boromar-clan--the-tyrants:ally": { tag: "Partitioned Street Truce", ref: "Public", note: "Both syndicates keep an uneasy peace across Lower Sharn—Tyrants broker forged papers and secrets while Boromars dominate smuggling and dice." },
+            "house-tarkanan--the-tyrants:rival": { tag: "Callestan Counter-Intelligence", ref: "Public", note: "Dragoneyes information brokers guard their territories jealously against aberrant-marked Tarkanan crews moving through Callestan." },
+            "house-tarkanan--sharn-watch:rival": { tag: "Assassination Manhunts", ref: "Public", note: "Unsolved high-profile murders by aberrant-marked killers keep Watch precincts and the Blackened Book hunting Tarkanan safe-houses." },
+            "house-tarkanan--kings-citadel:rival": { tag: "Outlawed Burn-Notice Feud", ref: "Public", note: "The King's Citadel brands House Tarkanan a treasonous rogue cell and relentlessly hunts aberrant-marked operatives on Crown bounties." },
+            "house-tarkanan--sixty-families:rival": { tag: "High-Society Threats", ref: "Public", note: "Rumors say ruthless Tarkanan blades accept sky-high fees to threaten noble scions and merchants across upper-ward spires." },
+            "house-medani--house-thuranni:rival": { tag: "Security Screening Friction", ref: "Public", note: "Warning Guild bodyguards closely scrutinize House Thuranni performers and envoys invited near upper-ward diplomatic salons." }
         };
 
         const PUBLIC_VISITOR_NEEDS = {
@@ -11445,7 +11580,7 @@
                 role: n.role,
                 districtId: n.districtId,
                 location: (ov && ov.location) || n.location,
-                factionIds: (n.factionIds || []).filter(isFactionVisible),
+                factionIds: (ov && ov.factionIds) ? ov.factionIds.filter(isFactionVisible) : (n.factionIds || []).filter(isFactionVisible),
                 summary: (ov && ov.summary) || n.summary,
                 secret: '',
                 page: ''
@@ -11458,10 +11593,12 @@
             const ov = PUBLIC_FACTION_OVERRIDES[f.id];
             return {
                 ...f,
+                hqDistrictId: (ov && ov.hqDistrictId) || f.hqDistrictId,
+                territoryIds: (ov && ov.territoryIds) || f.territoryIds,
                 summary: (ov && ov.summary) || f.summary,
                 operations: (ov && ov.operations) || f.operations,
-                allies: (f.allies || []).filter(isFactionVisible),
-                rivals: (f.rivals || []).filter(isFactionVisible),
+                allies: ((ov && ov.allies) ? ov.allies : (f.allies || [])).filter(isFactionVisible),
+                rivals: ((ov && ov.rivals) ? ov.rivals : (f.rivals || [])).filter(isFactionVisible),
                 page: ''
             };
         }
@@ -11574,9 +11711,11 @@
             if (btn) btn.textContent = state.dmMode ? 'Lock Player View' : 'Unlock DM Secrets';
             const webSub = document.getElementById('webSubtitle');
             if (webSub) {
-                webSub.textContent = state.dmMode
-                    ? 'Interactive alliance and rivalry web across all 28 Sharn powers (click any node or strand)'
-                    : 'Interactive alliance and rivalry web across 20 public Sharn institutions and factions (click any node or strand)';
+                webSub.textContent = state.webBoard === 'houses'
+                    ? 'Inter-house commerce, guilds, and rivalries across all 13 Dragonmarked Houses—hover or click any strand to inspect the bond.'
+                    : (state.dmMode
+                        ? 'Interactive alliance and rivalry web across all 21 Sharn city powers and conspiracies (click any node or strand)'
+                        : 'Interactive alliance and rivalry web across 15 public Sharn institutions, faiths, and street syndicates (click any node or strand)');
             }
             const v3Btn = document.getElementById('btnAlmanacVol3');
             if (v3Btn) v3Btn.innerHTML = state.dmMode ? 'III. Embassies &amp; Shadows &rarr;' : 'III. Embassies &amp; Houses &rarr;';
@@ -12306,6 +12445,7 @@
             activeHolidayId: '',
             // Rumor Rotation
             rumorOffset: 0,
+            webBoard: 'city',               // 'city' | 'houses'
             webFilter: 'all',
             webFocusId: null,
             webSelectedLink: null,
@@ -12371,6 +12511,7 @@
                 : 'atlas_of_sharn_city_of_towers.html';
             const params = new URLSearchParams();
             if (state.view && state.view !== 'map') params.set('view', state.view);
+            if (state.view === 'web' && state.webBoard === 'houses') params.set('board', 'houses');
             const did = districtId || state.selectedId;
             if (did) params.set('district', did);
             if (state.theme === 'dark') params.set('theme', 'dark');
@@ -14866,7 +15007,7 @@
                                                 ${isSpot ? 'Turf Mapped (Clear)' : 'Highlight Turf'}
                                             </button>
                                             <div class="flex items-center gap-1">
-                                                <button onclick="state.webFocusId='${selectedFac.id}'; switchView('web');" class="atlas-btn px-2 py-0.5 text-[10px] ink-info">Power Web</button>
+                                                <button onclick="openPowerWebForFaction('${selectedFac.id}')" class="atlas-btn px-2 py-0.5 text-[10px] ink-info">Power Web</button>
                                                 <button onclick="toggleFolioItem('factions', '${selectedFac.id}')" class="px-2 py-0.5 text-[10px] ${
                                                     isInFolio('factions', selectedFac.id) ? 'atlas-btn-solid' : 'atlas-btn-accent'
                                                 }">${isInFolio('factions', selectedFac.id) ? 'In Folio' : '+ Folio'}</button>
@@ -15513,7 +15654,22 @@
             "silver-flame--wizards-circles:ally": { tag: "Purge & Closed Circle Legacy", ref: "SCoT p. 147", note: "Esoteric Order wizards fought beside the Silver Flame during the Lycanthropic Purge and united to overthrow the corrupt Closed Circle." },
             "city-council--sovereign-host:ally": { tag: "Pavilion & Judicial Truth", ref: "SCoT pp. 46, 108, 134", note: "High Priest Phthaso Mogan's Pavilion of the Host anchors state festivals on Boldrei's Feast while casting binding marks of justice for Sharn courts." },
             "emerald-claw--sovereign-host:rival": { tag: "Blood of Vol vs. Host Clergy", ref: "SCoT pp. 93–94, 176", note: "Secret Blood of Vol altars and Emerald Claw weapon crafters in Graywall defy mainstream Sovereign Host law and ancestor rites across Sharn." },
-            "dragon-below--sovereign-host:rival": { tag: "Radiant Idols Poach the Faithful", ref: "SCoT pp. 48, 98, 175–176", note: "Disillusioned refugees and Boldrei's Hearth lodgers drift away from Sovereign sanctuaries toward fallen-angel cults and Khyber horrors." }
+            "dragon-below--sovereign-host:rival": { tag: "Radiant Idols Poach the Faithful", ref: "SCoT pp. 48, 98, 175–176", note: "Disillusioned refugees and Boldrei's Hearth lodgers drift away from Sovereign sanctuaries toward fallen-angel cults and Khyber horrors." },
+            "house-cannith--house-lyrandar:ally": { tag: "Airship & Element-Binding Pact", ref: "SCoT pp. 47, 113–115", note: "House Cannith artificers manufacture elemental hulls and arcane rigging for House Lyrandar's Stormreach and Five Nations airships." },
+            "house-cannith--house-orien:ally": { tag: "Lightning Rail & Conduit Supply", ref: "SCoT pp. 98, 113", note: "House Cannith engineers forge conductor stones, coaches, and rail wards keeping Orien's twice-daily Terminus lines running." },
+            "house-cannith--house-sivis:ally": { tag: "Patents & Arcane Contracts", ref: "SCoT pp. 113–115", note: "Sivis notaries register Cannith guilds' making patents and industrial charters across Dragon Towers and Upper Central." },
+            "house-deneith--house-kundarak:ally": { tag: "Blademark & Vault Security Accord", ref: "SCoT pp. 48, 87, 114–115", note: "Deneith Blademark patrols and Kundarak's Silver Guard share high-value armored escort protocols between Korranath and Upper Tavick's." },
+            "house-deneith--house-medani:rival": { tag: "Protection & Bodyguard Turf", ref: "SCoT pp. 114–115", note: "House Medani's Warning Guild bodyguards and Sentinel Marshals of Deneith frequently butt heads over noble security mandates and threats." },
+            "house-medani--house-sivis:ally": { tag: "Forensic Ink & Threat Warning", ref: "SCoT pp. 115, 130", note: "Sivis barristers and speaking-stone clerks quietly share cipher intelligence with Medani inquisitives watching embassy intrigues." },
+            "house-phiarlan--house-sivis:ally": { tag: "Stage Patronage & High Dispatch", ref: "SCoT pp. 67, 115", note: "House Sivis coordinates encrypted tour contracts and salon dispatches for House Phiarlan entertainers across Menthis and Upper Central." },
+            "house-kundarak--house-tharashk:ally": { tag: "Dragonshard Claims & Escrow", ref: "SCoT pp. 48, 53, 115", note: "House Kundarak vaults hold Q'barra and Xen'drik prospectors' capital and bonded assays brokered through Tharashk finders." },
+            "house-lyrandar--house-vadalis:ally": { tag: "Sky-Mount & Weather Charter", ref: "SCoT pp. 13, 55, 115", note: "Highwater sky-ranchers rely on Lyrandar air-currents and dock clearances while sharing winged-courier logistics." },
+            "house-ghallanda--house-orien:ally": { tag: "Terminus Hostel & Waystation Pact", ref: "SCoT pp. 60, 98, 115", note: "Orien rail arrivals feed hungry travelers directly into Ghallanda inns and coaching hostels across Lower Tavick's and Middle Dura." },
+            "house-orien--house-vadalis:rival": { tag: "Gargoyle Dispatch Competition", ref: "SCoT pp. 13, 115", note: "House Vadalis's eighteen Bazaar gargoyle flyers directly undercut House Orien's foot and skybridge message couriers." },
+            "house-ghallanda--house-jorasco:ally": { tag: "Halfling Hearth & Healing Accord", ref: "SCoT pp. 53–54, 60, 115", note: "Clifftop and Underlook's halfling enclave houses work hand-in-glove to lodge, feed, and heal weary travelers and Xen'drik explorers." },
+            "house-jorasco--house-tharashk:ally": { tag: "Expedition Medic & Scout Pact", ref: "SCoT pp. 53–54, 60, 115", note: "Jorasco field healers routinely sign onto Tharashk-brokered Xen'drik delves and patch up returned monster-labor crews." },
+            "house-phiarlan--house-thuranni:rival": { tag: "The 972 YK Shadow Schism", ref: "SCoT pp. 115, 175", note: "Following Last War purges that split House Thuranni off from Phiarlan, both elf houses battle endlessly across Menthis theaters and covert intelligence rings." },
+            "house-medani--house-thuranni:rival": { tag: "Counter-Assassination Watch", ref: "SCoT pp. 115, 175", note: "Warning Guild inquisitives closely track House Thuranni envoys near diplomatic quarters to forestall political poisonings and quiet killings." }
         };
         function getWebLinkKey(aId, bId, type) {
             const pair = [aId, bId].sort();
@@ -15522,6 +15678,35 @@
 
         function getWebLinkMeta(aId, bId, type) {
             return POWER_WEB_LINKS[getWebLinkKey(aId, bId, type)] || null;
+        }
+
+        function setWebBoard(board) {
+            hideTooltip();
+            state.webBoard = (board === 'houses') ? 'houses' : 'city';
+            state.webFilter = 'all';
+            if (state.webFocusId) {
+                const onHouses = DRAGONMARKED_HOUSE_IDS.has(state.webFocusId);
+                if ((state.webBoard === 'houses' && !onHouses) || (state.webBoard === 'city' && onHouses)) {
+                    state.webFocusId = null;
+                }
+            }
+            if (state.webSelectedLink) {
+                const [a, b] = state.webSelectedLink.split(':')[0].split('--');
+                const onHouses = DRAGONMARKED_HOUSE_IDS.has(a) && DRAGONMARKED_HOUSE_IDS.has(b);
+                if ((state.webBoard === 'houses' && !onHouses) || (state.webBoard === 'city' && onHouses)) {
+                    state.webSelectedLink = null;
+                }
+            }
+            renderPowerWeb();
+        }
+
+        function openPowerWebForFaction(fid) {
+            hideTooltip();
+            state.webBoard = DRAGONMARKED_HOUSE_IDS.has(fid) ? 'houses' : 'city';
+            state.webFilter = 'all';
+            state.webSelectedLink = null;
+            state.webFocusId = isFactionVisible(fid) ? fid : null;
+            switchView('web');
         }
 
         function setWebFilter(f) {
@@ -15658,7 +15843,7 @@
                 restoreWebVisualState();
                 return;
             }
-            const fac = FACTION_BY_ID[fid];
+            const fac = getPublicFaction(FACTION_BY_ID[fid]);
             if (!fac) return;
             const allySet = new Set(fac.allies || []);
             const rivalSet = new Set(fac.rivals || []);
@@ -15748,19 +15933,43 @@
             if (!svg) return;
             hideTooltip();
             const T = getThemeTokens();
+            const onHousesBoard = state.webBoard === 'houses';
 
-            const filters = state.dmMode ? [
+            const btnCity = document.getElementById('btnWebBoardCity');
+            const btnHouses = document.getElementById('btnWebBoardHouses');
+            if (btnCity) btnCity.classList.toggle('is-active', !onHousesBoard);
+            if (btnHouses) btnHouses.classList.toggle('is-active', onHousesBoard);
+
+            const webSub = document.getElementById('webSubtitle');
+            if (webSub) {
+                webSub.textContent = onHousesBoard
+                    ? 'Inter-house commerce, guilds, and rivalries across all 13 Dragonmarked Houses—hover or click any strand to inspect the bond.'
+                    : (state.dmMode
+                        ? 'Interactive alliance and rivalry web across all 21 Sharn city powers and conspiracies (click any node or strand)'
+                        : 'Interactive alliance and rivalry web across 15 public Sharn institutions, faiths, and street syndicates (click any node or strand)');
+            }
+
+            const filters = onHousesBoard ? [
+                { id: 'all', label: 'All House Intrigue' },
+                { id: 'allies', label: 'House Alliances' },
+                { id: 'rivals', label: 'House Rivalries' },
+                { id: 'pillars', label: 'Pillar Four' },
+                { id: 'schism', label: 'Shadow Schism' }
+            ] : (state.dmMode ? [
                 { id: 'all', label: 'All Bonds' },
                 { id: 'allies', label: 'Alliances Only' },
                 { id: 'rivals', label: 'Rivalries Only' },
-                { id: 'boromar', label: 'Boromar Bloc vs. City' },
+                { id: 'boromar', label: 'Syndicate Turf War' },
                 { id: 'shadow', label: 'Hidden Conspiracies' }
             ] : [
                 { id: 'all', label: 'All Bonds' },
                 { id: 'allies', label: 'Alliances Only' },
                 { id: 'rivals', label: 'Rivalries Only' },
-                { id: 'boromar', label: 'Dura & Guild Alliances' }
-            ];
+                { id: 'boromar', label: 'Syndicate Turf War' }
+            ]);
+            if (!filters.some(fl => fl.id === state.webFilter)) {
+                state.webFilter = 'all';
+            }
             if (filterBar) {
                 filterBar.innerHTML = filters.map(f => `
                     <button onclick="setWebFilter('${f.id}')" class="atlas-chip ${
@@ -15770,38 +15979,44 @@
             }
 
             svg.innerHTML = '';
-            const W = 1320, H = state.dmMode ? 780 : 578;
+            const W = 1320, H = onHousesBoard ? 580 : (state.dmMode ? 756 : 560);
             svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
             el('rect', { x: 0, y: 0, width: W, height: H, fill: T.canvasBg }, svg);
 
             // Subtle Geopolitical Zone Panels (Semantic Tiers)
-            const zones = state.dmMode ? (T.isDark ? [
-                { x: 18,  y: 18,  w: 635, h: 175, fill: '#d1a45c', label: 'HIGH SOCIETY, CROWN & CIVIC SEAT' },
-                { x: 668, y: 18,  w: 634, h: 300, fill: '#38bdf8', label: 'DRAGONMARKED HOUSES' },
-                { x: 668, y: 330, w: 634, h: 183, fill: '#2dd4bf', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' },
-                { x: 18,  y: 205, w: 300, h: 308, fill: '#34d399', label: 'PUBLIC FAITH & LAW' },
-                { x: 332, y: 205, w: 322, h: 382, fill: '#fb7185', label: 'POWER BROKERS & SYNDICATE PIVOT' },
-                { x: 18,  y: 525, w: 1284, h: 215, fill: '#c084fc', label: 'UNDERWORLD TURF WAR & SHADOW CONSPIRACIES' }
+            const zones = onHousesBoard ? (T.isDark ? [
+                { x: 18,  y: 18,  w: 635, h: 248, fill: '#f97316', label: 'THE FOUR PILLAR HOUSES IN SHARN' },
+                { x: 668, y: 18,  w: 634, h: 248, fill: '#38bdf8', label: 'TRADE, TRANSPORT & BEASTCRAFT' },
+                { x: 18,  y: 280, w: 635, h: 248, fill: '#10b981', label: 'HOSPITALITY, HEALING & FINDING' },
+                { x: 668, y: 280, w: 634, h: 248, fill: '#c084fc', label: 'SHADOW SCHISM & WARNING GUILD' }
             ] : [
-                { x: 18,  y: 18,  w: 635, h: 175, fill: '#9a671f', label: 'HIGH SOCIETY, CROWN & CIVIC SEAT' },
-                { x: 668, y: 18,  w: 634, h: 300, fill: '#0284c7', label: 'DRAGONMARKED HOUSES' },
-                { x: 668, y: 330, w: 634, h: 183, fill: '#0f766e', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' },
-                { x: 18,  y: 205, w: 300, h: 308, fill: '#059669', label: 'PUBLIC FAITH & LAW' },
-                { x: 332, y: 205, w: 322, h: 382, fill: '#be123c', label: 'POWER BROKERS & SYNDICATE PIVOT' },
-                { x: 18,  y: 525, w: 1284, h: 215, fill: '#6d28d9', label: 'UNDERWORLD TURF WAR & SHADOW CONSPIRACIES' }
+                { x: 18,  y: 18,  w: 635, h: 248, fill: '#c2410c', label: 'THE FOUR PILLAR HOUSES IN SHARN' },
+                { x: 668, y: 18,  w: 634, h: 248, fill: '#0284c7', label: 'TRADE, TRANSPORT & BEASTCRAFT' },
+                { x: 18,  y: 280, w: 635, h: 248, fill: '#059669', label: 'HOSPITALITY, HEALING & FINDING' },
+                { x: 668, y: 280, w: 634, h: 248, fill: '#6d28d9', label: 'SHADOW SCHISM & WARNING GUILD' }
+            ]) : (state.dmMode ? (T.isDark ? [
+                { x: 18,  y: 18,  w: 635, h: 245, fill: '#d1a45c', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
+                { x: 668, y: 18,  w: 634, h: 245, fill: '#34d399', label: 'CROWN LAW & CITY WATCH' },
+                { x: 18,  y: 277, w: 635, h: 245, fill: '#fb7185', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
+                { x: 668, y: 277, w: 634, h: 245, fill: '#a78bfa', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' },
+                { x: 18,  y: 536, w: 1284, h: 184, fill: '#c084fc', label: 'HIDDEN CONSPIRACIES & CULT SHADOWS (DM ONLY)' }
+            ] : [
+                { x: 18,  y: 18,  w: 635, h: 245, fill: '#9a671f', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
+                { x: 668, y: 18,  w: 634, h: 245, fill: '#059669', label: 'CROWN LAW & CITY WATCH' },
+                { x: 18,  y: 277, w: 635, h: 245, fill: '#be123c', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
+                { x: 668, y: 277, w: 634, h: 245, fill: '#6d28d9', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' },
+                { x: 18,  y: 536, w: 1284, h: 184, fill: '#7e22ce', label: 'HIDDEN CONSPIRACIES & CULT SHADOWS (DM ONLY)' }
             ]) : (T.isDark ? [
-                { x: 18,  y: 18,  w: 635, h: 170, fill: '#d1a45c', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
-                { x: 18,  y: 202, w: 635, h: 180, fill: '#34d399', label: 'CROWN LAW & CITY WATCH' },
-                { x: 18,  y: 396, w: 635, h: 140, fill: '#fb7185', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
-                { x: 668, y: 18,  w: 634, h: 318, fill: '#38bdf8', label: 'DRAGONMARKED HOUSES' },
-                { x: 668, y: 350, w: 634, h: 186, fill: '#a78bfa', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' }
+                { x: 18,  y: 18,  w: 635, h: 245, fill: '#d1a45c', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
+                { x: 668, y: 18,  w: 634, h: 245, fill: '#34d399', label: 'CROWN LAW & CITY WATCH' },
+                { x: 18,  y: 277, w: 635, h: 245, fill: '#fb7185', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
+                { x: 668, y: 277, w: 634, h: 245, fill: '#a78bfa', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' }
             ] : [
-                { x: 18,  y: 18,  w: 635, h: 170, fill: '#9a671f', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
-                { x: 18,  y: 202, w: 635, h: 180, fill: '#059669', label: 'CROWN LAW & CITY WATCH' },
-                { x: 18,  y: 396, w: 635, h: 140, fill: '#be123c', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
-                { x: 668, y: 18,  w: 634, h: 318, fill: '#0284c7', label: 'DRAGONMARKED HOUSES' },
-                { x: 668, y: 350, w: 634, h: 186, fill: '#6d28d9', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' }
-            ]);
+                { x: 18,  y: 18,  w: 635, h: 245, fill: '#9a671f', label: 'HIGH SOCIETY, COUNCIL & PUBLIC FAITH' },
+                { x: 668, y: 18,  w: 634, h: 245, fill: '#059669', label: 'CROWN LAW & CITY WATCH' },
+                { x: 18,  y: 277, w: 635, h: 245, fill: '#be123c', label: 'STREET SYNDICATES & UNDERWORLD TURF' },
+                { x: 668, y: 277, w: 634, h: 245, fill: '#6d28d9', label: 'MORGRAVE, ARCANE CIRCLES & ADVENTURER GUILDS' }
+            ]));
             zones.forEach(z => {
                 el('rect', {
                     x: z.x, y: z.y, width: z.w, height: z.h, rx: 8,
@@ -15817,102 +16032,94 @@
             });
 
             // Semantic initial anchors + deterministic collision-free spring relaxation
-            const dmSeeds = {
-                "sixty-families":        [525, 82],
-                "city-council":          [400, 155],
-                "guardians-of-the-gate": [210, 255],
-                "kings-citadel":         [210, 345],
-                "sharn-watch":           [475, 255],
-
-                "house-kundarak":        [795, 76],
-                "house-lyrandar":        [1005, 76],
-                "house-orien":           [1185, 132],
-                "house-sivis":           [790, 166],
-                "house-cannith":         [990, 184],
-                "house-deneith":         [790, 272],
-                "house-tharashk":        [1145, 272],
-                "morgrave-university":   [825, 388],
-                "clifftop-guild":        [1145, 388],
-                "wizards-circles":       [825, 474],
-                "deathsgate-guild":      [1145, 474],
-
-                "the-aurum":             [505, 355],
-                "boromar-clan":          [495, 445],
-                "the-tyrants":           [525, 540],
-                "house-tarkanan":        [525, 635],
-                "daask":                 [995, 585],
-
-                "sovereign-host":        [165, 130],
-                "silver-flame":          [165, 445],
-                "dreaming-dark":         [745, 695],
-                "emerald-claw":          [185, 585],
-                "lords-of-dust":         [335, 695],
-                "dragon-below":          [1020, 695],
-                "children-of-winter":    [125, 695]
+            const houseSeeds = {
+                "house-cannith":   [175, 95],
+                "house-kundarak":  [495, 95],
+                "house-deneith":   [175, 205],
+                "house-sivis":     [495, 205],
+                "house-lyrandar":  [840, 102],
+                "house-orien":     [1135, 102],
+                "house-vadalis":   [985, 205],
+                "house-ghallanda": [195, 365],
+                "house-jorasco":   [490, 365],
+                "house-tharashk":  [342, 468],
+                "house-phiarlan":  [840, 365],
+                "house-medani":    [1135, 365],
+                "house-thuranni":  [985, 468]
             };
-            const dmZoneBounds = {
-                "house-kundarak":      [775, 1195, 58, 296],
-                "house-lyrandar":      [775, 1195, 58, 296],
-                "house-orien":         [775, 1195, 58, 296],
-                "house-sivis":         [775, 1195, 58, 296],
-                "house-cannith":       [775, 1195, 58, 296],
-                "house-deneith":       [775, 1195, 58, 296],
-                "house-tharashk":      [775, 1195, 58, 296],
-                "morgrave-university": [775, 1195, 372, 492],
-                "clifftop-guild":      [775, 1195, 372, 492],
-                "wizards-circles":     [775, 1195, 372, 492],
-                "deathsgate-guild":    [775, 1195, 372, 492]
+            const houseZoneBounds = {
+                "house-cannith":   [126, 545, 62, 240],
+                "house-kundarak":  [126, 545, 62, 240],
+                "house-deneith":   [126, 545, 62, 240],
+                "house-sivis":     [126, 545, 62, 240],
+                "house-lyrandar":  [776, 1194, 62, 240],
+                "house-orien":     [776, 1194, 62, 240],
+                "house-vadalis":   [776, 1194, 62, 240],
+                "house-ghallanda": [126, 545, 324, 502],
+                "house-jorasco":   [126, 545, 324, 502],
+                "house-tharashk":  [126, 545, 324, 502],
+                "house-phiarlan":  [776, 1194, 324, 502],
+                "house-medani":    [776, 1194, 324, 502],
+                "house-thuranni":  [776, 1194, 324, 502]
             };
-            const playerSeeds = {
-                "sovereign-host":        [140, 82],
-                "silver-flame":          [140, 146],
-                "sixty-families":        [505, 76],
-                "city-council":          [395, 144],
+            const citySeeds = {
+                "sixty-families":        [175, 92],
+                "city-council":          [495, 92],
+                "sovereign-host":        [175, 198],
+                "silver-flame":          [495, 198],
 
-                "guardians-of-the-gate": [162, 268],
-                "kings-citadel":         [210, 342],
-                "sharn-watch":           [495, 294],
+                "kings-citadel":         [840, 100],
+                "guardians-of-the-gate": [1135, 100],
+                "sharn-watch":           [985, 200],
 
-                "boromar-clan":          [210, 480],
-                "daask":                 [485, 480],
+                "boromar-clan":          [175, 355],
+                "the-tyrants":           [495, 355],
+                "house-tarkanan":        [175, 462],
+                "daask":                 [495, 462],
 
-                "house-kundarak":        [795, 78],
-                "house-lyrandar":        [1005, 78],
-                "house-orien":           [1185, 134],
-                "house-sivis":           [790, 170],
-                "house-cannith":         [990, 190],
-                "house-deneith":         [790, 286],
-                "house-tharashk":        [1145, 286],
-                "morgrave-university":   [825, 412],
-                "clifftop-guild":        [1145, 412],
-                "wizards-circles":       [825, 496],
-                "deathsgate-guild":      [1145, 496]
+                "morgrave-university":   [830, 355],
+                "clifftop-guild":        [1140, 355],
+                "wizards-circles":       [830, 462],
+                "deathsgate-guild":      [1140, 462],
+
+                "the-aurum":             [235, 602],
+                "dreaming-dark":         [660, 602],
+                "lords-of-dust":         [1085, 602],
+                "emerald-claw":          [235, 682],
+                "dragon-below":          [660, 682],
+                "children-of-winter":    [1085, 682]
             };
-            const playerZoneBounds = {
-                "sovereign-host":        [118, 545, 60, 168],
-                "silver-flame":          [118, 545, 60, 168],
-                "sixty-families":        [118, 545, 60, 168],
-                "city-council":          [118, 545, 60, 168],
-                "guardians-of-the-gate": [118, 545, 244, 362],
-                "kings-citadel":         [118, 545, 244, 362],
-                "sharn-watch":           [118, 545, 244, 362],
-                "boromar-clan":          [118, 545, 446, 514],
-                "daask":                 [118, 545, 446, 514],
-                "house-kundarak":        [775, 1195, 60, 314],
-                "house-lyrandar":        [775, 1195, 60, 314],
-                "house-orien":           [775, 1195, 60, 314],
-                "house-sivis":           [775, 1195, 60, 314],
-                "house-cannith":         [775, 1195, 60, 314],
-                "house-deneith":         [775, 1195, 60, 314],
-                "house-tharashk":        [775, 1195, 60, 314],
-                "morgrave-university":   [775, 1195, 392, 514],
-                "clifftop-guild":        [775, 1195, 392, 514],
-                "wizards-circles":       [775, 1195, 392, 514],
-                "deathsgate-guild":      [775, 1195, 392, 514]
+            const cityZoneBounds = {
+                "sixty-families":        [126, 545, 62, 238],
+                "city-council":          [126, 545, 62, 238],
+                "sovereign-host":        [126, 545, 62, 238],
+                "silver-flame":          [126, 545, 62, 238],
+                "kings-citadel":         [776, 1194, 62, 238],
+                "guardians-of-the-gate": [776, 1194, 62, 238],
+                "sharn-watch":           [776, 1194, 62, 238],
+                "boromar-clan":          [126, 545, 321, 497],
+                "the-tyrants":           [126, 545, 321, 497],
+                "house-tarkanan":        [126, 545, 321, 497],
+                "daask":                 [126, 545, 321, 497],
+                "morgrave-university":   [776, 1194, 321, 497],
+                "clifftop-guild":        [776, 1194, 321, 497],
+                "wizards-circles":       [776, 1194, 321, 497],
+                "deathsgate-guild":      [776, 1194, 321, 497],
+                "the-aurum":             [130, 1190, 580, 696],
+                "dreaming-dark":         [130, 1190, 580, 696],
+                "lords-of-dust":         [130, 1190, 580, 696],
+                "emerald-claw":          [130, 1190, 580, 696],
+                "dragon-below":          [130, 1190, 580, 696],
+                "children-of-winter":    [130, 1190, 580, 696]
             };
-            const seeds = state.dmMode ? dmSeeds : playerSeeds;
+            const seeds = onHousesBoard ? houseSeeds : citySeeds;
+            const zoneBounds = onHousesBoard ? houseZoneBounds : cityZoneBounds;
 
-            const visFactions = getVisibleFactions();
+            const allVisFactions = getVisibleFactions();
+            const visFactions = allVisFactions.filter(f =>
+                onHousesBoard ? DRAGONMARKED_HOUSE_IDS.has(f.id) : !DRAGONMARKED_HOUSE_IDS.has(f.id)
+            );
+            const visSet = new Set(visFactions.map(f => f.id));
             const pos = {};
             visFactions.forEach(f => {
                 const s = seeds[f.id] || [W / 2, H / 2];
@@ -15953,32 +16160,36 @@
                         forces[f.id].fx += (s[0] - pos[f.id].x) * 0.08;
                         forces[f.id].fy += (s[1] - pos[f.id].y) * 0.08;
                     }
-                    const bnd = state.dmMode ? (dmZoneBounds[f.id] || [118, W - 118, 58, H - 60]) : (playerZoneBounds[f.id] || [775, 1195, 60, 514]);
+                    const bnd = zoneBounds[f.id] || [126, W - 126, 62, H - 56];
                     pos[f.id].x = Math.max(bnd[0], Math.min(bnd[1], pos[f.id].x + forces[f.id].fx * 0.4));
                     pos[f.id].y = Math.max(bnd[2], Math.min(bnd[3], pos[f.id].y + forces[f.id].fy * 0.4));
                 });
             }
 
-            const boromarSet = new Set(['boromar-clan', 'city-council', 'the-tyrants', 'the-aurum', 'daask', 'house-kundarak', 'house-orien', 'guardians-of-the-gate']);
-            const shadowSet = new Set(['the-aurum', 'dreaming-dark', 'emerald-claw', 'lords-of-dust', 'children-of-winter', 'dragon-below', 'kings-citadel', 'silver-flame', 'house-tarkanan', 'house-deneith', 'house-cannith', 'sixty-families']);
+            const boromarSet = new Set(['boromar-clan', 'daask', 'house-tarkanan', 'the-tyrants', 'city-council', 'sharn-watch', 'kings-citadel', 'guardians-of-the-gate']);
+            const shadowSet = new Set(['the-aurum', 'dreaming-dark', 'emerald-claw', 'lords-of-dust', 'children-of-winter', 'dragon-below', 'kings-citadel', 'sharn-watch', 'house-tarkanan', 'the-tyrants', 'daask', 'silver-flame', 'sixty-families']);
+            const pillarSet = new Set(['house-cannith', 'house-deneith', 'house-kundarak', 'house-sivis']);
+            const schismSet = new Set(['house-phiarlan', 'house-thuranni', 'house-medani', 'house-deneith', 'house-sivis']);
 
-            // Build deduplicated canonical undirected edges
+            // Build deduplicated canonical intra-board undirected edges
             const seenEdges = new Set();
             const edges = [];
             visFactions.forEach(a => {
                 (a.allies || []).forEach(bid => {
-                    if (!FACTION_BY_ID[bid] || !isFactionVisible(bid)) return;
+                    if (!FACTION_BY_ID[bid] || !isFactionVisible(bid) || !visSet.has(bid)) return;
                     const pair = [a.id, bid].sort();
                     const key = `${pair[0]}--${pair[1]}:ally`;
+                    if (!state.dmMode && DM_ONLY_WEB_LINKS.has(key)) return;
                     if (!seenEdges.has(key)) {
                         seenEdges.add(key);
                         edges.push({ key, a: pair[0], b: pair[1], type: 'ally', meta: getPublicWebLinkMeta(pair[0], pair[1], 'ally') });
                     }
                 });
                 (a.rivals || []).forEach(bid => {
-                    if (!FACTION_BY_ID[bid] || !isFactionVisible(bid)) return;
+                    if (!FACTION_BY_ID[bid] || !isFactionVisible(bid) || !visSet.has(bid)) return;
                     const pair = [a.id, bid].sort();
                     const key = `${pair[0]}--${pair[1]}:rival`;
+                    if (!state.dmMode && DM_ONLY_WEB_LINKS.has(key)) return;
                     if (!seenEdges.has(key)) {
                         seenEdges.add(key);
                         edges.push({ key, a: pair[0], b: pair[1], type: 'rival', meta: getPublicWebLinkMeta(pair[0], pair[1], 'rival') });
@@ -15986,30 +16197,40 @@
                 });
             });
 
-            const focusId = (state.webFocusId && isFactionVisible(state.webFocusId)) ? state.webFocusId : null;
+            const focusId = (state.webFocusId && isFactionVisible(state.webFocusId) && visSet.has(state.webFocusId)) ? state.webFocusId : null;
             const focusFac = focusId ? getPublicFaction(FACTION_BY_ID[focusId]) : null;
             const pinnedKey = state.webSelectedLink;
             const pinnedEdgeObj = pinnedKey ? edges.find(ed => ed.key === pinnedKey) : null;
             if (pinnedKey && !pinnedEdgeObj) state.webSelectedLink = null;
 
-            const focusAllies = focusFac ? new Set(focusFac.allies || []) : null;
-            const focusRivals = focusFac ? new Set(focusFac.rivals || []) : null;
+            const focusAllies = focusFac ? new Set((focusFac.allies || []).filter(id => visSet.has(id))) : null;
+            const focusRivals = focusFac ? new Set((focusFac.rivals || []).filter(id => visSet.has(id))) : null;
             const relatedSet = focusFac
                 ? new Set([focusFac.id, ...(focusFac.allies || []), ...(focusFac.rivals || [])])
                 : (pinnedEdgeObj ? new Set([pinnedEdgeObj.a, pinnedEdgeObj.b]) : null);
 
             const isNodeRelevant = (f) => {
                 if (relatedSet && !relatedSet.has(f.id)) return false;
-                if (state.webFilter === 'boromar' && !boromarSet.has(f.id)) return false;
-                if (state.webFilter === 'shadow' && !shadowSet.has(f.id)) return false;
+                if (onHousesBoard) {
+                    if (state.webFilter === 'pillars' && !pillarSet.has(f.id)) return false;
+                    if (state.webFilter === 'schism' && !schismSet.has(f.id)) return false;
+                } else {
+                    if (state.webFilter === 'boromar' && !boromarSet.has(f.id)) return false;
+                    if (state.webFilter === 'shadow' && !shadowSet.has(f.id)) return false;
+                }
                 return true;
             };
 
             const isEdgeFilterMatch = (ed) => {
                 if (state.webFilter === 'allies' && ed.type !== 'ally') return false;
                 if (state.webFilter === 'rivals' && ed.type !== 'rival') return false;
-                if (state.webFilter === 'boromar' && !(boromarSet.has(ed.a) && boromarSet.has(ed.b))) return false;
-                if (state.webFilter === 'shadow' && !(shadowSet.has(ed.a) && shadowSet.has(ed.b))) return false;
+                if (onHousesBoard) {
+                    if (state.webFilter === 'pillars' && !(pillarSet.has(ed.a) && pillarSet.has(ed.b))) return false;
+                    if (state.webFilter === 'schism' && !(schismSet.has(ed.a) && schismSet.has(ed.b))) return false;
+                } else {
+                    if (state.webFilter === 'boromar' && !(boromarSet.has(ed.a) && boromarSet.has(ed.b))) return false;
+                    if (state.webFilter === 'shadow' && !(shadowSet.has(ed.a) && shadowSet.has(ed.b))) return false;
+                }
                 return true;
             };
 
@@ -16249,7 +16470,7 @@
             layoutVisibleWebLabels(_webStateCache.edgeEls);
 
             // Footer Legend bar inside SVG
-            const legY = H - 20;
+            const legY = H - 18;
             el('line', { x1: 280, y1: legY, x2: 312, y2: legY, stroke: T.ally, 'stroke-width': 2.5 }, svg);
             const lt1 = el('text', { x: 318, y: legY + 4, fill: T.allyText, 'font-size': '10.5', 'font-weight': '600' }, svg);
             lt1.textContent = 'Solid = Allies & Patronage';
@@ -16290,18 +16511,41 @@
                     `;
                 } else if (focusFac) {
                     const hq = DISTRICT_BY_ID[focusFac.hqDistrictId];
-                    const allyBtns = (focusFac.allies || []).filter(isFactionVisible).map(id => FACTION_BY_ID[id]).filter(Boolean).map(a => {
-                        const meta = getPublicWebLinkMeta(focusFac.id, a.id, 'ally');
-                        const key = getWebLinkKey(focusFac.id, a.id, 'ally');
+                    const onBoardAllies = [];
+                    const onBoardRivals = [];
+                    const crossBoardTies = [];
+                    const seenCross = new Set();
+                    const seenOn = new Set();
+
+                    const registerRel = (other, type) => {
+                        if (!other || other.id === focusFac.id) return;
+                        const key = getWebLinkKey(focusFac.id, other.id, type);
+                        if (!state.dmMode && DM_ONLY_WEB_LINKS.has(key)) return;
+                        const meta = getPublicWebLinkMeta(focusFac.id, other.id, type);
                         const refPart = (meta && state.dmMode) ? ` (${meta.ref})` : '';
-                        return `<button onclick="selectWebLink('${key}')" title="${meta ? `${meta.tag}${refPart}` : ''}" class="atlas-badge tone-ok cursor-pointer hover:opacity-85 text-left"><strong>${a.name}</strong>${meta ? ` &mdash; ${meta.tag}${refPart}` : ''}</button>`;
-                    }).join('');
-                    const rivalBtns = (focusFac.rivals || []).filter(isFactionVisible).map(id => FACTION_BY_ID[id]).filter(Boolean).map(r => {
-                        const meta = getPublicWebLinkMeta(focusFac.id, r.id, 'rival');
-                        const key = getWebLinkKey(focusFac.id, r.id, 'rival');
-                        const refPart = (meta && state.dmMode) ? ` (${meta.ref})` : '';
-                        return `<button onclick="selectWebLink('${key}')" title="${meta ? `${meta.tag}${refPart}` : ''}" class="atlas-badge tone-danger cursor-pointer hover:opacity-85 text-left"><strong>${r.name}</strong>${meta ? ` &mdash; ${meta.tag}${refPart}` : ''}</button>`;
-                    }).join('');
+                        if (visSet.has(other.id)) {
+                            if (seenOn.has(key)) return;
+                            seenOn.add(key);
+                            const html = `<button onclick="selectWebLink('${key}')" title="${meta ? `${meta.tag}${refPart}` : ''}" class="atlas-badge ${type === 'ally' ? 'tone-ok' : 'tone-danger'} cursor-pointer hover:opacity-85 text-left"><strong>${other.name}</strong>${meta ? ` &mdash; ${meta.tag}${refPart}` : ''}</button>`;
+                            if (type === 'ally') onBoardAllies.push(html);
+                            else onBoardRivals.push(html);
+                        } else {
+                            if (seenCross.has(key)) return;
+                            seenCross.add(key);
+                            crossBoardTies.push(`<button onclick="openPowerWebForFaction('${other.id}')" title="Open on ${onHousesBoard ? 'Sharn City Powers' : 'Dragonmarked Houses & Intrigue'} board${meta ? ` \u00B7 ${meta.tag}${refPart}` : ''}" class="atlas-badge ${type === 'ally' ? 'tone-ok' : 'tone-danger'} cursor-pointer hover:opacity-85 text-left"><strong>${other.name}</strong> (${type === 'ally' ? 'Ally' : 'Rival'})${meta ? ` &mdash; ${meta.tag}${refPart}` : ''} &rarr;</button>`);
+                        }
+                    };
+
+                    allVisFactions.forEach(other => {
+                        if (other.id === focusFac.id) return;
+                        if ((focusFac.allies || []).includes(other.id) || (other.allies || []).includes(focusFac.id)) {
+                            registerRel(other, 'ally');
+                        }
+                        if ((focusFac.rivals || []).includes(other.id) || (other.rivals || []).includes(focusFac.id)) {
+                            registerRel(other, 'rival');
+                        }
+                    });
+
                     const pinMeta = pinnedEdgeObj ? (pinnedEdgeObj.meta || null) : null;
                     selBar.classList.remove('hidden');
                     selBar.innerHTML = `
@@ -16315,10 +16559,13 @@
                                 </div>
                                 <button onclick="focusWebFaction('${focusFac.id}')" class="atlas-btn px-2 py-0.5 text-[11px]">Clear Focus &times;</button>
                             </div>
-                            <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
-                                ${allyBtns ? `<span class="ink-ok font-semibold">Allies:</span> ${allyBtns}` : ''}
-                                ${rivalBtns ? `<span class="ink-danger font-semibold ml-1">Rivals:</span> ${rivalBtns}` : ''}
-                            </div>
+                            ${(onBoardAllies.length || onBoardRivals.length) ? `<div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
+                                ${onBoardAllies.length ? `<span class="ink-ok font-semibold">Allies:</span> ${onBoardAllies.join('')}` : ''}
+                                ${onBoardRivals.length ? `<span class="ink-danger font-semibold ml-1">Rivals:</span> ${onBoardRivals.join('')}` : ''}
+                            </div>` : ''}
+                            ${crossBoardTies.length ? `<div class="flex flex-wrap items-center gap-1.5 text-[10.5px] pt-1 hairline-t">
+                                <span class="ink-info font-semibold">${onHousesBoard ? 'Sharn City Ties:' : 'Dragonmarked Ties:'}</span> ${crossBoardTies.join('')}
+                            </div>` : ''}
                             ${pinMeta ? `<div class="pt-1.5 hairline-t text-[11px] ink-secondary"><strong class="ink-accent">${pinMeta.tag}${state.dmMode ? ` (${pinMeta.ref})` : ''}:</strong> ${pinMeta.note}</div>` : ''}
                         </div>
                     `;
@@ -17038,6 +17285,12 @@
                 const fParam = params.get('faction') || params.get('webFocus');
                 if (fParam && FACTION_BY_ID[fParam] && isFactionVisible(fParam)) {
                     state.webFocusId = fParam;
+                }
+                const bParam = params.get('board');
+                if (bParam === 'houses' || bParam === 'city') {
+                    state.webBoard = bParam;
+                } else if (state.webFocusId && DRAGONMARKED_HOUSE_IDS.has(state.webFocusId)) {
+                    state.webBoard = 'houses';
                 }
                 const lParam = params.get('link');
                 if (lParam && POWER_WEB_LINKS[lParam]) {
