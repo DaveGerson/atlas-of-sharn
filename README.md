@@ -1,6 +1,6 @@
 # Atlas of Sharn — City of Towers
 
-Interactive editorial monograph and living-city atlas for **Sharn: City of Towers** (*9 Quarters · 20 Wards · 97 Districts · 28 Powers · 14 Foreign Missions · 138 Named Citizens · 75 Mapped Landmarks · 15 Living Calendar Dates · 4 Curated Gazetteer Volumes*).
+Interactive editorial monograph and living-city atlas for **Sharn: City of Towers** (*9 Quarters · 20 Wards · 97 Districts · 34 Powers · 14 Foreign Missions · 138 Named Citizens · 76 Mapped Landmarks · 15 Living Calendar Dates · 4 Curated Gazetteer Volumes*).
 
 ## Live Site & Embed Links
 
@@ -15,3 +15,11 @@ Interactive editorial monograph and living-city atlas for **Sharn: City of Tower
 - **Direct District Example (Morgrave University):** `https://davegerson.github.io/atlas-of-sharn/?view=map&district=university-district&embed=1`
 
 See [`DEPLOY_TO_GOOGLE_SITES.md`](./DEPLOY_TO_GOOGLE_SITES.md) and [`google_sites_embed_snippet.html`](./google_sites_embed_snippet.html) for ready-to-paste Google Sites setup steps.
+
+## Development & Maintenance
+
+`index.html` is the single-file canonical application (no bundler or build step required). See [`MAINTENANCE.md`](./MAINTENANCE.md) for data structure and spoiler-projection recipes, [`AGENTS.md`](./AGENTS.md) for agent workflow rules, and run headless validation locally with:
+
+```bash
+node scripts/chrome_audit.mjs
+```
