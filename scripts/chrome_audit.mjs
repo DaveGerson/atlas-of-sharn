@@ -164,16 +164,52 @@ async function main() {
         };
       });
       clearSearch();
+      let govOk = false;
       const folios = ['grand-tour', 'governance-law', 'visitors-life', 'embassies-shadows', 'history-goods-depths'].map(k => {
         openGazetteerVolume(k);
-        return { k, len: document.getElementById('folioContent').innerText.length };
+        const txt = document.getElementById('folioContent').innerText;
+        if (k === 'governance-law') {
+          govOk = txt.includes('Lt. Kestran Dal') && !txt.includes('Guardian Six');
+        }
+        return { k, len: txt.length };
       });
       closeFolioModal();
-      return { viewMapVis, viewMetroHid, btnMapAct, dmClass, badgeHid, dmState: state.dmMode, view: state.view, share, queries, folios };
+
+      // House Tarkanan spotlight must show scrubbed 4 districts + Callestan HQ
+      setFactionSpotlight('house-tarkanan', true);
+      const spotText = document.getElementById('factionSpotlightBanner').innerText;
+      const tarkananSpotOk = spotText.includes('4 districts') && spotText.includes('Callestan') && !spotText.includes('7 districts') && !spotText.includes('Dragon Towers');
+      clearFactionSpotlight();
+      setStratum('upper');
+      selectDistrict('university-district', false);
+
+      // DOM XSS safety check in Directory empty state
+      handleSearch('<img src=x onerror="window.__xss=1">');
+      switchDrawerTab('directory');
+      const xssOk = typeof window.__xss === 'undefined' && document.querySelectorAll('#panelDirectory img').length === 0;
+      clearSearch();
+      switchDrawerTab('detail');
+
+      // Folio badge DM lock cleanup
+      applyDmMode(true, false);
+      state.folio = { regions: [], districts: [], factions: ['lords-of-dust'], npcs: [] };
+      updateFolioBadge();
+      const dmFolioBadge = document.getElementById('folioCountBadge').textContent;
+      applyDmMode(false, false);
+      const playerFolioBadge = document.getElementById('folioCountBadge').textContent;
+      state.folio = { regions: [], districts: [], factions: [], npcs: [] };
+      saveFolioState();
+
+      return {
+        viewMapVis, viewMetroHid, btnMapAct, dmClass, badgeHid,
+        dmState: state.dmMode, view: state.view, share, queries, folios,
+        govOk, tarkananSpotOk, xssOk,
+        folioCleanupOk: dmFolioBadge === '1' && playerFolioBadge === '0'
+      };
     })()`);
     console.log('1. Player Check:', JSON.stringify(pCheck));
-    if (!pCheck.viewMapVis || !pCheck.viewMetroHid || !pCheck.btnMapAct || pCheck.dmClass || !pCheck.badgeHid || pCheck.dmState || pCheck.view !== 'map') {
-      throw new Error('Initial view/mode state mismatch');
+    if (!pCheck.viewMapVis || !pCheck.viewMetroHid || !pCheck.btnMapAct || pCheck.dmClass || !pCheck.badgeHid || pCheck.dmState || pCheck.view !== 'map' || !pCheck.govOk || !pCheck.tarkananSpotOk || !pCheck.xssOk || !pCheck.folioCleanupOk) {
+      throw new Error('Initial view/mode/regression check failed');
     }
     if (pCheck.share.includes('dm=')) throw new Error('Share URL leaked dm=');
     for (const q of pCheck.queries) {
@@ -228,11 +264,17 @@ async function main() {
     const houseStakeCount = await cdp.eval(`(() => {
       setWebFilter('houses');
       const cnt = document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length;
+      setWebFilter('rivals');
+      focusWebFaction('city-council');
+      const badgeTexts = Array.from(document.querySelectorAll('#webSvg text')).map(t => t.textContent);
+      const selBarText = document.getElementById('webSelectedBar').innerText;
+      const syncOk = !badgeTexts.includes('ALLY') && !selBarText.includes('Allies:');
+      focusWebFaction('city-council');
       setWebFilter('all');
-      return cnt;
+      return { cnt, syncOk };
     })()`);
-    if (houseStakeCount !== 14) {
-      throw new Error('Expected 14 House-to-City edges on Houses & City Stakes filter, got ' + houseStakeCount);
+    if (houseStakeCount.cnt !== 14 || !houseStakeCount.syncOk) {
+      throw new Error('Houses & City Stakes / Filter+Focus sync check failed: ' + JSON.stringify(houseStakeCount));
     }
     await sleep(150);
     await cdp.screenshot('35_player_web_clean.png');
@@ -267,13 +309,28 @@ async function main() {
       selText: document.getElementById('webSelectedBar').innerText
     }))()`);
     const leakAudit = await cdp.eval(`(() => {
+      state.selectedFactionId = null;
       openCodexView('factions');
       const codexPills = Array.from(document.querySelectorAll('#panelCodex button.atlas-chip')).map(b => b.textContent.trim());
       const houseCatCount = getVisibleFactions().filter(f => f.category === 'Dragonmarked Houses').length;
       const acadCatCount = getVisibleFactions().filter(f => f.category === 'Academies & Guilds').length;
-      const rx = /aurum|dreaming dark|lords of dust|emerald claw|children of winter|dragon below|thora tavin|tarkanan mansion|shifting hall|guardian six|tsucora|psionic combat|creation forge/i;
+      const rx = /aurum|dreaming dark|lords of dust|emerald claw|children of winter|dragon below|thora tavin|tarkanan mansion|shifting hall|guardian six|tsucora|psionic combat|creation forge|blackmail|darkweave|shrine of the shadow|boromar dreamlily|\\boni\\b|ogre mage|hidden villains|guardian tethyn olar/i;
       const webRx = /aurum|dreaming dark|lords of dust|emerald claw|children of winter|dragon below|thora tavin|tarkanan mansion|shifting hall|cracked mirror|guardian six|tsucora|psionic combat|creation forge|SCoT pp?\\./i;
       const hits = [];
+      const checkSymmetry = (list, label) => {
+        const map = Object.fromEntries(list.map(f => [f.id, f]));
+        list.forEach(f => {
+          ['allies', 'rivals'].forEach(t => {
+            (f[t] || []).forEach(bid => {
+              if (!map[bid] || !(map[bid][t] || []).includes(f.id)) {
+                hits.push('asymmetric:' + label + ':' + f.id + '.' + t + '->' + bid);
+              }
+            });
+          });
+        });
+      };
+      checkSymmetry(FACTIONS, 'dm');
+      checkSymmetry(getVisibleFactions(), 'player');
       getVisibleFactions().forEach(f => {
         const txt = JSON.stringify(f);
         if (webRx.test(txt)) hits.push('faction:' + f.id + ':' + txt.match(webRx)[0]);
@@ -282,18 +339,41 @@ async function main() {
         const txt = JSON.stringify(n);
         if (webRx.test(txt)) hits.push('npc:' + n.id + ':' + txt.match(webRx)[0]);
       });
+      const cavPub = getPublicNpc(NPC_BY_ID['cavallah']);
+      const cavText = [cavPub.name, cavPub.title, cavPub.statline, cavPub.location, cavPub.summary].join(' ');
+      if (/\\boni\\b|ogre mage/i.test(cavText)) {
+        hits.push('npc:cavallah:oni');
+      }
       (_webStateCache.edges || []).forEach(ed => {
         const txt = JSON.stringify(ed);
         if (webRx.test(txt)) hits.push('webEdge:' + ed.key + ':' + txt.match(webRx)[0]);
       });
+      Object.keys(REGION_LORE).forEach(r => {
+        const blob = JSON.stringify(getPublicRegionLore(r));
+        if (rx.test(blob)) hits.push('region:' + r + ':' + blob.match(rx)[0]);
+      });
+      Object.keys(WARD_STATS).forEach(w => {
+        const blob = JSON.stringify(getVisibleWardStats(w, WARD_STATS[w]));
+        if (rx.test(blob)) hits.push('ward:' + w + ':' + blob.match(rx)[0]);
+      });
+      switchDrawerTab('numbers');
+      document.querySelectorAll('#panelNumbers details').forEach(d => { d.open = true; });
+      if (/absentia|heartflow|darkeye/i.test(document.getElementById('panelNumbers').innerText)) {
+        hits.push('almanac:drugs');
+      }
+      switchDrawerTab('detail');
+      if (/darkeye/i.test(document.getElementById('elevationSvg').textContent)) {
+        hits.push('cutaway:darkeye');
+      }
       DISTRICTS.forEach(d => {
         const sc = SCOT_DETAILS[d.id];
         const m = getPublicDistrictMeta(d);
         const b = getPublicDistrictBlurb(d);
         const v = getVisibleVenues(d.id, sc);
+        const bg = getVisibleBuildings(sc);
         const t = getVisibleNamedTowers(sc);
         const l = getVisibleDistrictLoreNotes(d.id, sc);
-        const blob = JSON.stringify({ m, b, v, t, l });
+        const blob = JSON.stringify({ m, b, v, bg, t, l });
         if (rx.test(blob)) hits.push('district:' + d.id + ':' + blob.match(rx)[0]);
       });
       return {
@@ -339,13 +419,15 @@ async function main() {
     assertNoErrors('MobilePlayer');
     const mob = await cdp.eval(`({
       drawerOpen: state.drawerOpen,
+      backdropVis: !document.getElementById('drawerBackdrop').classList.contains('hidden'),
+      holMobCount: document.getElementById('holidaySelectMobile').options.length,
       scrollW: document.documentElement.scrollWidth,
       innerW: window.innerWidth,
       lensMobVis: getComputedStyle(document.getElementById('lensSelectMobile')).display !== 'none',
       detailHasTarkanan: document.getElementById('panelDetail').innerText.includes('Tarkanan')
     })`);
     console.log('5. Mobile Check:', JSON.stringify(mob));
-    if (!mob.drawerOpen || mob.detailHasTarkanan) {
+    if (!mob.drawerOpen || !mob.backdropVis || mob.holMobCount !== 16 || mob.detailHasTarkanan) {
       throw new Error('Mobile check failed: ' + JSON.stringify(mob));
     }
     await cdp.screenshot('37_mobile_player_drawer.png');

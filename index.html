@@ -12,17 +12,19 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 
     <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        display: ['Newsreader', 'Georgia', 'serif'],
-                        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
-                        mono: ['IBM Plex Mono', 'ui-monospace', 'monospace']
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            display: ['Newsreader', 'Georgia', 'serif'],
+                            sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                            mono: ['IBM Plex Mono', 'ui-monospace', 'monospace']
+                        }
                     }
                 }
-            }
-        };
+            };
+        }
     </script>
 
     <style>
@@ -108,8 +110,14 @@
             overflow-x: hidden;
         }
 
+        .hidden { display: none; }
+
         svg text {
             font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+        }
+
+        #mapViewport, #metroViewport {
+            touch-action: none;
         }
 
         /* Sleek Scrollbars */
@@ -234,9 +242,10 @@
         }
         .atlas-drawer-tab {
             flex: 1;
-            padding: 9px 4px;
-            font-size: 11.5px;
+            padding: 9px 3px;
+            font-size: 11px;
             font-weight: 600;
+            white-space: nowrap;
             color: var(--ink-muted);
             border-bottom: 2px solid transparent;
             transition: color 150ms ease, border-color 150ms ease;
@@ -646,8 +655,8 @@
                     </button>
                 </div>
 
-                <!-- Map Legend (Floating Top Right) -->
-                <div id="mapLegend" class="hidden sm:block atlas-panel absolute right-3 top-3 z-20 p-2.5 max-w-[215px]"></div>
+                <!-- Map Legend (Floating Top Right, Collapsible) -->
+                <div id="mapLegend" class="hidden sm:block atlas-panel absolute right-3 top-3 z-20 p-2 max-w-[186px]"></div>
 
                 <!-- Zoom, Pan & Transit Overlay Controls (Floating Bottom Left) -->
                 <div class="atlas-panel absolute left-3 bottom-3 z-20 flex flex-wrap items-center gap-1.5 p-1.5">
@@ -666,6 +675,9 @@
                         <option value="region">Lens: Quarter</option>
                         <option value="class">Lens: Standing</option>
                         <option value="watch">Lens: Watch</option>
+                    </select>
+                    <select id="holidaySelectMobile" onchange="setActiveHoliday(this.value, true)" title="Highlight Sharn Festivals &amp; Holy Days" class="md:hidden atlas-select px-2 h-7 text-[11px] max-w-[140px]">
+                        <option value="">Calendar: All</option>
                     </select>
                     <div class="hidden md:flex items-center pl-2 pr-1 text-[10.5px] ink-muted border-l border-[var(--border-subtle)]">
                         Drag to pan &middot; Scroll to zoom
@@ -705,22 +717,22 @@
             <!-- ===== VIEW 3: INTERACTIVE POWER WEB (FACTION ALLIANCES & RIVALRIES) ===== -->
             <section id="viewWeb" class="atlas-canvas-grid hidden absolute inset-0 w-full h-full overflow-auto p-3 sm:p-4">
                 <div class="max-w-[1380px] mx-auto space-y-2.5">
-                    <div class="atlas-panel p-3 sm:px-4 flex flex-wrap items-center justify-between gap-2.5">
-                        <div>
-                            <h2 class="atlas-title font-bold text-base sm:text-lg ink-primary leading-tight">
-                                Sharn Power Web &mdash; Alliances &amp; Rivalries
-                            </h2>
-                            <p id="webSubtitle" class="text-[11px] ink-muted mt-0.5">
-                                Political web of Sharn's powers—Crown, Dragonmarked Houses, academies, and street syndicates. Hover or click any strand to inspect what binds or divides them, or click a faction to isolate its ties.
-                            </p>
-                        </div>
-                        <div class="flex flex-col items-start lg:items-end gap-1.5">
-                            <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)]" role="tablist" aria-label="Power Web Board">
+                    <div class="atlas-panel p-3 sm:px-4 space-y-2">
+                        <div class="flex flex-wrap items-start justify-between gap-2.5">
+                            <div>
+                                <h2 class="atlas-title font-bold text-base sm:text-lg ink-primary leading-tight">
+                                    Sharn Power Web &mdash; Alliances &amp; Rivalries
+                                </h2>
+                                <p id="webSubtitle" class="text-[11px] ink-muted mt-0.5">
+                                    Political web of Sharn's powers—Crown, Dragonmarked Houses, academies, and street syndicates. Hover or click any strand to inspect what binds or divides them, or click a faction to isolate its ties.
+                                </p>
+                            </div>
+                            <div class="inline-flex flex-wrap items-center gap-1 p-1 rounded-lg bg-[var(--bg-subtle)] border border-[var(--border-subtle)] shrink-0" role="tablist" aria-label="Power Web Board">
                                 <button id="btnWebBoardCity" onclick="setWebBoard('city')" class="atlas-chip is-active px-2.5 py-1 text-[11px] font-semibold">Sharn City Powers</button>
                                 <button id="btnWebBoardHouses" onclick="setWebBoard('houses')" class="atlas-chip px-2.5 py-1 text-[11px] font-semibold">Dragonmarked Houses &amp; Intrigue</button>
                             </div>
-                            <div id="webFilterBar" class="flex flex-wrap items-center gap-1.5"></div>
                         </div>
+                        <div id="webFilterBar" class="pt-2 hairline-t flex flex-wrap items-center gap-1.5"></div>
                     </div>
                     <div id="webSelectedBar" class="hidden atlas-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"></div>
                     <div class="w-full overflow-x-auto rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)]" style="box-shadow: var(--shadow-sm);">
@@ -756,10 +768,13 @@
             </div>
         </main>
 
+        <!-- ==================== MOBILE DRAWER BACKDROP ==================== -->
+        <div id="drawerBackdrop" onclick="toggleDrawer(false)" class="hidden fixed inset-0 z-40 bg-black/35 lg:hidden"></div>
+
         <!-- ==================== RIGHT GAZETTEER & COMPLETE DIRECTORY DRAWER ==================== -->
         <aside id="sideDrawer" class="atlas-drawer fixed lg:static right-0 inset-y-0 lg:inset-y-auto z-50 lg:z-40 w-[90vw] max-w-[410px] lg:w-[395px] xl:w-[435px] flex flex-col transform translate-x-full lg:translate-x-0 transition-transform duration-300 shrink-0">
             <!-- Drawer Tabs -->
-            <div class="atlas-drawer-tabs flex items-center px-2 pt-1 gap-1 shrink-0">
+            <div class="atlas-drawer-tabs flex items-center px-1.5 pt-1 gap-0.5 shrink-0">
                 <button id="tabDetail" onclick="switchDrawerTab('detail')" class="atlas-drawer-tab is-active">
                     District
                 </button>
@@ -1052,7 +1067,7 @@
                         </div>
                         <div>
                             <strong class="atlas-eyebrow ink-info block mb-0.5">Civic Goods &amp; Outlawed Contraband</strong>
-                            <p>Guild crafters prize <strong>Zil resilient documents</strong>, Menthis <strong>glamerweave</strong>, and <strong>potion bracers</strong>, while Watch patrols stamp out counterfeit <strong>blank Sivis parchment</strong> alongside <strong>dreamlily</strong> (Lower Dura), Droaam's <strong>dragon's blood</strong> (The Cogs), Skyway <strong>absentia</strong>, Firelight <strong>heartflow</strong>, and tomb-robber <strong>darkeye</strong>.</p>
+                            <p>Guild crafters prize <strong>Zil resilient documents</strong>, Menthis <strong>glamerweave</strong>, and <strong>potion bracers</strong>, while Watch patrols stamp out counterfeit <strong>blank Sivis parchment</strong> alongside <strong>dreamlily</strong> (Lower Dura) and Droaam's <strong>dragon's blood</strong> (The Cogs)<span class="dm-only">, plus Skyway <strong>absentia</strong>, Firelight <strong>heartflow</strong>, and tomb-robber <strong>darkeye</strong></span>.</p>
                         </div>
                         <div class="pt-1 flex flex-wrap gap-1.5">
                             <button onclick="openGazetteerVolume('visitors-life')" class="atlas-btn px-2.5 py-1 text-[11px]">II. Daily Life &rarr;</button>
@@ -1193,7 +1208,7 @@
                             "population": "9,000",
                             "social": "Middle class (1 upper class district: Everbright; 1 lower class district: Little Plains)",
                             "character": "Racially, ethnically, and economically diverse downtown melting pot—housing Sharn's magic quarter, mainstream theaters, Talenta halfling yurts, and Warden Towers Watch HQ.",
-                            "businesses": "Varied, from posh magic item dealers to run-down general stores)",
+                            "businesses": "Varied, from posh magic item dealers to run-down general stores",
                             "personalities": [
                                       "Councilor Caskar Halavik — Talenta-born Middle Menthis councilor allied with the Boromar Clan.",
                                       "Thuranne d'Velderan — House Tharashk inquisitive operating out of Warden Towers."
@@ -8213,7 +8228,7 @@
                 color: "#eab308",
                 hqDistrictId: "highest-towers",
                 territoryIds: ["highest-towers", "mithral-tower", "ambassador-towers", "myshan-gardens", "deniyas", "little-plains", "firelight", "shae-lias", "high-hope", "north-market", "highhold", "the-bazaar", "highwater", "twelve-pillars", "tavicks-market", "dragoneyes", "brilliant", "ashblack"],
-                allies: ["sixty-families", "sharn-watch"],
+                allies: ["sixty-families", "sharn-watch", "house-sivis", "boromar-clan", "sovereign-host"],
                 rivals: ["guardians-of-the-gate"],
                 summary: "Seventeen ward councilors (3-year terms) and Lord Mayor Cathan ir'Demell govern Sharn from Council Hall in Highest Towers, setting taxes, ward ordinances, and Watch funding.",
                 operations: "All major appointments happen on 9 Rhaan (Boldrei's Feast). Though nominally equal, councilors answer to backers first: the Boromar Bloc (Ilyra Boromar, Bestan ir'Tonn, Thurik Davandi, Caskar Halavik) often votes together against reformers like Sava Kharisa, Hruit, and Dalaina Ironhand.",
@@ -8226,7 +8241,7 @@
                 color: "#38bdf8",
                 hqDistrictId: "ambassador-towers",
                 territoryIds: ["ambassador-towers", "highest-towers", "sword-point", "smoky-towers"],
-                allies: ["sharn-watch", "guardians-of-the-gate", "wizards-circles"],
+                allies: ["sharn-watch", "guardians-of-the-gate", "wizards-circles", "house-tarkanan", "the-tyrants"],
                 rivals: ["dreaming-dark", "emerald-claw", "house-tarkanan", "lords-of-dust"],
                 summary: "Agents of King Boranel based in Andith Tower, overriding local Watch precincts on treason, espionage, and threats to Breland.",
                 operations: "Knight-Marshal Sir Banarak Tithon commands the Citadel while ruthless Dark Lanterns spymaster Captain Talleon Haliar Tonan strikes covert bargains with the Boromars, Tyrants, and House Tarkanan—clashing with honorable Lieutenant Zaira Dane of the King's Wands.",
@@ -8239,8 +8254,8 @@
                 color: "#22c55e",
                 hqDistrictId: "sword-point",
                 territoryIds: ["sword-point", "daggerwatch", "warden-towers", "black-arch", "highest-towers", "brilliant", "precarious", "rattlestone"],
-                allies: ["city-council", "kings-citadel", "house-deneith"],
-                rivals: ["daask", "house-tarkanan"],
+                allies: ["city-council", "kings-citadel", "house-deneith", "guardians-of-the-gate"],
+                rivals: ["daask", "house-tarkanan", "children-of-winter"],
                 summary: "Sharn's municipal police force operates out of four garrisons (Sword Point, Daggerwatch, Warden Towers, Black Arch), reinforced by the Blackened Book countermages, Goldwing hippogriff riders, and the siege-hardened Redcloak Battalion.",
                 operations: "Under Lord Commander Iyan ir'Talan, Watch corruption varies wildly by ward: Black Arch (Commander Iyanna ir'Talan) is incorruptible, Daggerwatch takes Boromar payoffs, Warden Towers (Silaena Cazal) aids House Tarkanan, and the Blackened Book's Maira ir'Talan is a Dreaming Dark mind seed.",
                 page: "SCoT pp. 134–141"
@@ -8252,8 +8267,8 @@
                 color: "#06b6d4",
                 hqDistrictId: "black-arch",
                 territoryIds: ["black-arch", "high-walls", "terminus", "wroanns-gate", "cogsgate", "ambassador-towers"],
-                allies: ["kings-citadel", "sharn-watch"],
-                rivals: ["emerald-claw", "dragon-below", "the-tyrants"],
+                allies: ["kings-citadel", "sharn-watch", "house-orien"],
+                rivals: ["emerald-claw", "dragon-below", "the-tyrants", "city-council"],
                 summary: "A specialized Watch branch founded during the Last War to monitor foreign nationals, screen overland arrivals at Terminus and Wroann's Gate, and police High Walls.",
                 operations: "Led with draconian strictness by Captain Daja Brel and paranoid Lt. Kestran Dal, while civilian chief Guardian Tethyn Olar runs extortion rackets and top investigator Guardian Six (a changeling) works Lower Tavick's undercover.",
                 page: "SCoT pp. 96–98, 137–138"
@@ -8265,7 +8280,7 @@
                 color: "#facc15",
                 hqDistrictId: "brilliant",
                 territoryIds: ["brilliant", "azure", "mithral-tower", "platinum-heights", "dalans-refuge", "ocean-view", "highwater", "stormhold", "dragon-crypts"],
-                allies: ["city-council", "the-aurum", "house-kundarak"],
+                allies: ["city-council", "the-aurum", "house-kundarak", "house-lyrandar", "morgrave-university"],
                 rivals: ["house-tarkanan"],
                 summary: "Sharn's hereditary aristocracy and ultra-wealthy merchant gentry—defined by holding a standing invitation to Lady Celyria ir'Tain's monthly Tain Gala in Skyway.",
                 operations: "Though fierce rivals in business and society, the Sixty shape Brelish politics and Sharn real estate. Several members (including Hass ir'Tain and Councilor Evix ir'Marasha) back an anti-monarchy plot alongside House Kundarak, while the ir'Tains spurn the Aurum.",
@@ -8489,7 +8504,7 @@
                 color: "#818cf8",
                 hqDistrictId: "clifftop",
                 territoryIds: ["clifftop", "deathsgate", "everbright", "university-district"],
-                allies: ["kings-citadel", "deathsgate-guild", "clifftop-guild"],
+                allies: ["kings-citadel", "deathsgate-guild", "clifftop-guild", "silver-flame"],
                 rivals: ["dragon-below"],
                 summary: "Sharn's two surviving Galifar-era spellcasting guilds—the lawful Esoteric Order of Aureon (white marble tower in Clifftop) and the rebellious Guild of Starlight and Shadows (night-sky tower in Deathsgate).",
                 operations: "Together they destroyed the aberrant Closed Circle in 641 YK. Today the Esoteric Order (30–40 members in Sharn, including warforged wizard Stone) refuses shady requests, while Starlight & Shadows casts no-questions-asked spells for a 25% surcharge and backs illicit dream parlors.",
@@ -8505,7 +8520,7 @@
                 hqDistrictId: "little-plains",
                 territoryIds: ["little-plains", "highwater", "callestan", "the-bazaar", "precarious", "the-stores", "underlook", "oldkeep", "cornerstone", "hareths-folly", "daggerwatch", "smoky-towers", "highest-towers"],
                 allies: ["city-council", "the-tyrants", "the-aurum"],
-                rivals: ["daask"],
+                rivals: ["daask", "house-kundarak", "house-orien"],
                 summary: "Sharn's entrenched halfling crime dynasty—one of the Sixty Families—controlling smuggling, gambling, dreamlily, fences, and a 10% tribute from unaffiliated thieves.",
                 operations: "Led by patriarch Saidan Boromar, his Jorasco-heir wife Mala, daughter Councilor Ilyra Boromar, diviner Castar, and Talenta enforcer Halak Boromar (15 clawfoot guards) from Little Plains. Now rattled by Daask's relentless street raids.",
                 page: "SCoT pp. 61, 150–151"
@@ -8518,7 +8533,7 @@
                 hqDistrictId: "khybers-gate",
                 territoryIds: ["khybers-gate", "malleons-gate", "callestan", "tumbledown", "the-bazaar", "rattlestone", "broken-arch", "oldkeep", "firelight", "cogsgate"],
                 allies: ["dragon-below"],
-                rivals: ["boromar-clan", "sharn-watch", "house-deneith", "house-cannith"],
+                rivals: ["boromar-clan", "sharn-watch", "house-deneith", "house-cannith", "house-lyrandar"],
                 summary: "A 260-strong Droaamite syndicate backed secretly by hag queen Sora Katra, waging a bloody street war on the Boromar Clan while pushing dragon's blood.",
                 operations: "Led by flying ogre mage Cavallah, medusa Harash, harpy Cazha Bloodwing, minotaur Torarg Blackhorn, gnoll Keshta, and Dark Six priestess Ash out of the Temple of the Six in Khyber's Gate—rarely deploying over 10 monsters at once on the surface.",
                 page: "SCoT pp. 59–63, 151–154"
@@ -8531,7 +8546,7 @@
                 hqDistrictId: "dragon-towers",
                 territoryIds: ["dragon-towers", "callestan", "the-depths", "warden-towers", "fallen", "downstairs", "seventh-tower"],
                 allies: ["kings-citadel"],
-                rivals: ["house-kundarak", "sixty-families", "the-tyrants"],
+                rivals: ["house-kundarak", "sixty-families", "the-tyrants", "kings-citadel", "sharn-watch"],
                 summary: "Elite guild of aberrant-marked thieves and assassins formed by surviving Dark Lantern outcasts, operating from a private Dragon Towers manor while delving into UnderSharn.",
                 operations: "Led by ruthless mastermind Thora Tavin from her estate among the House enclaves, assisted secretly by Warden Towers Watch Commander Silaena Cazal. Offers 'assassination of the soul' via an enchanted Keeper's fang dagger.",
                 page: "SCoT pp. 44, 62, 136, 154–155"
@@ -8585,7 +8600,7 @@
                 hqDistrictId: "ocean-view",
                 territoryIds: ["ocean-view", "graywall", "ambassador-towers", "haldens-tomb"],
                 allies: ["lords-of-dust"],
-                rivals: ["kings-citadel", "guardians-of-the-gate", "silver-flame"],
+                rivals: ["kings-citadel", "guardians-of-the-gate", "silver-flame", "sovereign-host"],
                 summary: "Karrnathi extremist cell and secretive Blood of Vol parish operating quietly between Ocean View's aristocratic heights and Graywall's tight-knit expatriate halls.",
                 operations: "Vampire monk Lady Jesel Tarra'az runs an Emerald Claw safe house in Ocean View's windowless Gray House, supplied with blood and magic weapons by Graywall's Blood of Vol priest Lan Hazal while avoiding Karrn Ambassador Syra ir'Tarrn.",
                 page: "SCoT pp. 88–90, 93–95, 119–120, 176"
@@ -8624,7 +8639,7 @@
                 hqDistrictId: "the-depths",
                 territoryIds: ["the-depths", "khybers-gate", "high-walls", "deathsgate", "boldreis-hearth"],
                 allies: ["daask"],
-                rivals: ["wizards-circles", "guardians-of-the-gate", "silver-flame"],
+                rivals: ["wizards-circles", "guardians-of-the-gate", "silver-flame", "sovereign-host"],
                 summary: "Fractured aberration-worshiping sects and fallen-angel Radiant Cults thriving in the forgotten ruins of Khyber's Gate and desperate Cyran refugee alleys.",
                 operations: "Mind flayer priest Chyrassk plunders symbionts and grafts from the Closed Circle fortress while recruiting traumatized Cyrans in High Walls; Deathsgate inquisitive Karr'Aashta serves another sect, and Radiant Idol Zotharr lures followers in Boldrei's Hearth.",
                 page: "SCoT pp. 92, 98, 175–176"
@@ -8637,7 +8652,7 @@
                 hqDistrictId: "sovereign-towers",
                 territoryIds: ["sovereign-towers", "dragon-crypts", "high-hope", "north-market", "fallen", "hopes-peak", "haldens-tomb"],
                 allies: ["sovereign-host", "wizards-circles"],
-                rivals: ["emerald-claw", "lords-of-dust", "dragon-below", "children-of-winter"],
+                rivals: ["emerald-claw", "lords-of-dust", "dragon-below", "children-of-winter", "house-cannith"],
                 summary: "Militant faith combating supernatural evil—torn in Sharn between corrupt cathedral politics in Sovereign Towers and dedicated parish clerics in the lower wards.",
                 operations: "While Archierophant Ythana Morr schemes at the Cathedral of the Cleansing Flame, honest clergy like the High Hope reformers, Fallen healer Faela at Blackstone Church, and necropolis Warden Gaia Sotharr hold back Gath the lich and local cults.",
                 page: "SCoT pp. 42, 63, 104"
@@ -11003,7 +11018,11 @@
             }
 
             if (districtObj) {
-                g.addEventListener('click', (e) => { e.stopPropagation(); selectDistrict(districtObj.id, false); });
+                g.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (state.mapDragMoved) return;
+                    selectDistrict(districtObj.id, false);
+                });
                 g.addEventListener('mouseenter', (e) => showIconTooltip(ic, districtObj, e));
                 g.addEventListener('mousemove', (e) => moveTooltip(e));
                 g.addEventListener('mouseleave', hideTooltip);
@@ -11073,10 +11092,22 @@
             'Sanctum of Calderus',
             'The Mausoleum of Gath',
             'The Shifting Hall',
-            'The Hidden Shrine of the Keeper'
+            'The Hidden Shrine of the Keeper',
+            'Shrine of the Shadow'
+        ]);
+
+        const DM_ONLY_NAMED_TOWERS = new Set([
+            'The Mausoleum of Gath',
+            'The Gray House',
+            'The Shifting Hall',
+            'House Tarkanan Mansion'
         ]);
 
         const PUBLIC_VENUE_OVERRIDES = {
+            'Davandi Fine Tailoring': { role: "Councilor's Glamerweave Shop", detail: "Owned by Upper Menthis Councilor Thurik Davandi, tailoring custom glamerweave robes and shiftweave court garments for wealthy patrons." },
+            'Talenta Council Hall & Dino Ledges': { role: 'Halfling Enclave & Soarways', detail: "Open exterior walkways and low ceilings scaled for halflings, clawfoots, fastieths, and soaring pteranodon/glidewing mounts—anchoring Middle Menthis Councilor Caskar Halavik's neighborhood." },
+            'Silvermist': { role: 'Dreamlily & Illusion Parlor', detail: "Fronted by surreal one-woman changeling ballets from Jix and gnome illusionist Salleon, while supplying dreamlily away from heavy Watch patrols." },
+            'The Temple of the Six': { role: "Cavallah's Daask Bastion", detail: "Ancient ruined shrine purged centuries ago by Silver Flame crusaders and now fortified by Daask boss Cavallah, guarded by monstrous sentries." },
             'House Deneith Enclave & Blademark Garrison': { role: 'Sentinel House Bastion', detail: "Fortified Sentinel House bastion housing the 100 Blademark guards who co-patrol Upper Tavick's Landing alongside the Sharn Watch, flanked by quiet estates reserved for senior Deneith kin." },
             'Tain Manor & The Monthly Tain Gala': { role: 'Social Pinnacle of the Sixty Families', detail: "Seat of Sharn's most powerful dynasty under matriarch Lady Celyria ir'Tain, whose monthly Tain Gala defines high society alongside guest-seers and exotic performers; whispers still swirl around lost scion Lord Dalian ir'Tain II." },
             'Cloud Dragon Restaurant': { role: 'Refined Brelish Cuisine', detail: "Known for spicy ginger soup, sautéed garlic beef, and curried chicken without Celestial Vista's long wait—run graciously by attentive proprietor Kathya Morn." },
@@ -11106,13 +11137,11 @@
 
         const SCOT_HIDDEN_BUILDINGS = new Set([
             'Temples (Cults of the Dragon Below, the Shadow, the Mockery, the Fury)',
-            'The Mausoleum of Gath',
+            'Shrine (The Shadow)',
             'Shrine: The Mockery',
             'Shrine: The Inspired',
-            'The Gray House',
             'Shrines: Dol Dorn, Olladra, The Mockery (hidden)',
             'Temple: The Blood of Vol (Hidden inside House of Hazal)',
-            'The Shifting Hall',
             'Shrines: Dragon Below, Radiant Idols'
         ]);
 
@@ -11123,6 +11152,8 @@
         };
 
         const PUBLIC_LORE_NOTES = {
+            'deniyas': "Known as 'Little Zilargo' and scaled for Small folk; home to Councilor Thurik Davandi's tailoring house and Kessler's Khavish Theater.",
+            'little-plains': "Rated Lower Class culturally within Middle Menthis's middle-class ward (one of two exceptions alongside Upper Class Everbright). Strong Talenta Plains traditions anchor Councilor Caskar Halavik's enclave.",
             'korran-thiven': "House Kundarak, House Sivis, and wealthy financiers underwrite ambitious ventures across Korran-Thiven's busy exchanges and brokerages.",
             'boldreis-hearth': "Boldrei's Hearth holds the highest concentration of middle- and lower-tier lodging on Central Plateau, drawing merchants, heralds, and travelers alike.",
             'olladras-kitchen': "Warm hearthsmoke and open dining terraces keep Olladra's Kitchen lively past midnight with guild clerks, artists, and vocal tavern debaters.",
@@ -11142,6 +11173,7 @@
         };
 
         const PUBLIC_DISTRICTS_META = {
+            'everbright': { desc: "Sharn's only dedicated magic district—shimmering with everbright lanterns, licensed artificer workshops, scroll scribes, and potion brewers.", landmarks: ["The Magewright's Row", "Temple of Aureon", "Dalannan & Breland Mid-Shafts"] },
             'dragon-towers': { desc: "Towering enclaves of the Twelve Dragonmarked Houses—Sharn's commercial nerve center commanding twenty skybridges and house registries.", landmarks: ["Cannith Enclave", "Sivis Message Tower", "Lyrandar Spire", "Kundarak Counting House"] },
             'boldreis-hearth': { desc: "Comfortable hotel and inn crossroads welcoming middle-class visitors with boardinghouses, bathhouses, and neighborhood cafes.", landmarks: ["Hearth Inn & Tavern", "Sovereign Lodging Hall", "Marquan's Rooms for Let"] },
             'callestan': { desc: "Dim, crime-riddled inn district serving as a frontier crossroads for smugglers, river crews, and rival street crews.", landmarks: ["The Broken Anvil", "Silvermist Inn", "The Cracked Mirror"] },
@@ -11238,16 +11270,58 @@
                     "Karr'Aashta — Cogs-specialist Deathsgate inquisitive taking uncharted missing-person cases."
                 ]
             },
+            'Upper Menthis Plateau': {
+                personalities: [
+                    "Councilor Thurik Davandi — Renowned Den'iyas glamerweaver tailor representing Upper Menthis on the City Council.",
+                    "Master Larrian Morgrave — Chancellor of Morgrave University.",
+                    "Flamewind — Prophetic oracle dwelling atop Lareth Hall's central steeple.",
+                    "Dala Arand — Accomplished Morgrave Xen'drik field scholar at Shava House & Dezina Museum.",
+                    "Sonnet — Noted warforged bard active in the University District."
+                ]
+            },
+            'Middle Menthis Plateau': {
+                personalities: [
+                    "Councilor Caskar Halavik — Talenta-born Middle Menthis councilor and champion Little Plains racer.",
+                    "Thuranne d'Velderan — House Tharashk inquisitive operating out of Warden Towers."
+                ]
+            },
             "Lower Tavick's Landing": {
                 personalities: [
                     "Councilor Kilk — Shrewd halfling merchant councilor allied with Citadel and Guardians.",
                     "Watch Cmdr. Iyanna ir'Talan & Redcloak Capt. Khandan Dol — Incorruptible officers holding Black Arch.",
-                    "Captain Daja Brel & Guardian Tethyn Olar — Officers screening foreign travelers along Terminus & High Walls."
+                    "Captain Daja Brel & Lt. Kestran Dal — Strict Guardians screening travelers along Terminus & High Walls."
                 ]
             }
         };
 
         const PUBLIC_REGION_OVERRIDES = {
+            "Menthis Plateau": {
+                stratification: [
+                    { tier: "Upper Menthis (Pop: 7,800)", detail: "Morgrave University (Lareth Hall, Dezina Museum, Library, Opera House, Concert Hall), Den'iyas (gnome quarter & Khavish Theater), Ivy Towers, Platinate, and Seventh Tower (Postar's, Little Xen'drik)." },
+                    { tier: "Middle Menthis (Pop: 9,000)", detail: "Everbright (arcane craft & magewrights), Smoky Towers (The Atrium, Classic, Mizano Rupa's, Starfire Dragon, Thovanic Hall), Little Plains (Talenta halflings), Cassan Bridge, and Warden Towers (Watch HQ)." },
+                    { tier: "Lower Menthis (Pop: 8,400)", detail: "Firelight (Lucky Nines, Burning Ring, Savia's), Torchfire (Ten Torches & Gailan's), Downstairs (Diamond Theater), Center Bridge, and Forgelight Towers." }
+                ],
+                politics: "Upper Menthis is represented by Den'iyas master tailor Thurik Davandi; Middle Menthis by celebrated Talenta halfling Caskar Halavik; Lower Menthis by Firelight owner Savia Potellas. The Shadow Schism pits House Phiarlan against House Thuranni across the plateau's theaters.",
+                factions: [
+                    "Morgrave University",
+                    "House Phiarlan & House Thuranni",
+                    "Den'iyas Merchants & Theatrical Troupes",
+                    "Everbright Magewrights",
+                    "Daask (Burning Ring)",
+                    "Warden Towers Watch"
+                ],
+                canonNotes: [
+                    "Everbright is the city's premier arcade for custom wands, scrolls, and enchanted gear under steady Watch presence.",
+                    "On 26 Dravago (Aureon's Crown), priests lecture at Morgrave's Great Hall of Aureon while students formally enroll."
+                ]
+            },
+            "Northedge": {
+                politics: "Quiet politics marked by low crime: elf elder Maza Thadian (Upper), earnest Boldrei advocate Doran Cantar (Middle), and shifter negotiator Shassa Tarr (Lower).",
+                canonNotes: [
+                    "North Market licenses stalls for 3 silver sovereigns a day (busiest on Far & Sar when rural Brelish cloth arrives), while Holdfast's Brelish-born dwarves happily extend a 10% courtesy discount to hometown kin.",
+                    "Because Sword Point's Watch rarely patrols Northedge's calm blocks, neighborhoods mostly police themselves with community watchfulness."
+                ]
+            },
             "Skyway": {
                 politics: "Represented by Councilor Evix ir'Marasha (owner of the Celestial Vista). Sharn's Sixty Families treat Tain Manor as society's true throne.",
                 factions: ["Sixty Families (House ir'Tain)", "Upper City Aristocracy", "Lyrandar Air-Skiff Guilds"],
@@ -11355,7 +11429,7 @@
             'minharkhad': { statline: 'Sarlonan Soldier & Guard Captain', summary: "Cold, disciplined commander leading Riedra's quiet stone-faced embassy guard in Ambassador Towers." },
             'daja-brel-guardians': { name: 'Captain Daja Brel & Lt. Kestran Dal', title: 'Guardians of the Gate Leadership', statline: 'Human & Dwarf Gate Officers', summary: "Strict Captain Daja Brel and dour dwarf Lt. Kestran Dal oversee immigration papers, Terminus checkpoints, and High Walls perimeters with iron discipline." },
             'doran-del-doras': { title: 'Senior Trade Attache — Zilargo Embassy', statline: 'Gnome Scholar & Archivist', location: 'Zilargo Embassy, Ambassador Towers', summary: "Veteran gnome record-keeper coordinating Korranberg scholarship and industrial contracts inside the Zilargo Embassy." },
-            'cavallah': { summary: "Reclusive monstrous boss directing Daask's smuggling and extortion crews from deep within Khyber's Gate." },
+            'cavallah': { statline: 'Reclusive Droaamite Crime Boss', location: "Khyber's Gate", summary: "Reclusive monstrous boss directing Daask's smuggling and extortion crews from deep within Khyber's Gate." },
             'daask-lieutenants': { title: 'Daask Street Commanders', statline: 'Medusa, Gnoll & Harpy Lieutenants', summary: "Ruthless monstrous enforcers carrying out extortion, ambushes, and contraband distribution for Daask across Lower Dura." }
         };
 
@@ -11651,7 +11725,7 @@
         function getVisibleNamedTowers(scot) {
             if (!scot || !Array.isArray(scot.namedTowers)) return [];
             if (state.dmMode) return scot.namedTowers;
-            return scot.namedTowers.filter(t => t !== 'The Mausoleum of Gath' && t !== 'The Gray House' && t !== 'The Shifting Hall' && t !== 'House Tarkanan Mansion');
+            return scot.namedTowers.filter(t => !DM_ONLY_NAMED_TOWERS.has(t));
         }
 
         function getVisibleDistrictLoreNotes(districtId, scot) {
@@ -11736,6 +11810,7 @@
             }
 
             buildLocationIndex();
+            updateFolioBadge();
             if (rerender) {
                 renderFactionSpotlightBanner();
                 renderMetroMap();
@@ -11815,7 +11890,7 @@
            ========================================================================= */
 
         /* =========================================================================
-           3F. CANONICAL SHARN CALENDAR, HOLY DAYS & CIVIC EVENTS (SCoT CH. 1 & 3)
+           4A. CANONICAL SHARN CALENDAR, HOLY DAYS & CIVIC EVENTS (SCoT CH. 1 & 3)
            ========================================================================= */
         const CALENDAR_EVENTS = [
                   {
@@ -12472,7 +12547,8 @@
             panY: 0,
             isDragging: false,
             dragStartX: 0,
-            dragStartY: 0
+            dragStartY: 0,
+            mapDragMoved: false
         };
 
         /* =========================================================================
@@ -12510,6 +12586,15 @@
             } catch (_) {}
         }
 
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
         function getShareableAtlasUrl(districtId) {
             const loc = typeof window !== 'undefined' && window.location ? window.location : null;
             const base = loc && /^https?:/.test(loc.protocol || '')
@@ -12535,24 +12620,28 @@
 
         function copyDistrictShareLink(districtId, btnEl) {
             const url = getShareableAtlasUrl(districtId);
-            const finishMsg = () => {
+            const showStatus = (label) => {
                 if (btnEl) {
-                    const orig = btnEl.textContent;
-                    btnEl.textContent = 'Copied Link';
+                    const orig = btnEl.dataset.origLabel || btnEl.textContent;
+                    btnEl.dataset.origLabel = orig;
+                    btnEl.textContent = label;
                     setTimeout(() => { btnEl.textContent = orig; }, 1600);
+                }
+            };
+            const handleFallback = () => {
+                if (btnEl) btnEl.title = url;
+                showStatus('Copy Failed');
+                if (typeof window !== 'undefined' && typeof window.prompt === 'function') {
+                    window.prompt('Copy shareable link:', url);
                 }
             };
             try {
                 if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(url).then(finishMsg).catch(() => {
-                        if (btnEl) btnEl.title = url;
-                        finishMsg();
-                    });
+                    navigator.clipboard.writeText(url).then(() => showStatus('Copied Link')).catch(handleFallback);
                     return;
                 }
             } catch (_) {}
-            if (btnEl) btnEl.title = url;
-            finishMsg();
+            handleFallback();
         }
 
         function getThemeTokens() {
@@ -12768,7 +12857,8 @@
         function renderFactionSpotlightBanner() {
             const banner = document.getElementById('factionSpotlightBanner');
             if (!banner) return;
-            const fac = state.activeFactionId ? FACTION_BY_ID[state.activeFactionId] : null;
+            const rawFac = (state.activeFactionId && isFactionVisible(state.activeFactionId)) ? FACTION_BY_ID[state.activeFactionId] : null;
+            const fac = rawFac ? getPublicFaction(rawFac) : null;
             const comm = (!fac && state.activeCommunityId) ? COMMUNITY_BY_ID[state.activeCommunityId] : null;
             if (!fac && !comm) {
                 banner.classList.add('hidden');
@@ -12799,11 +12889,11 @@
         }
 
         function setFactionSpotlight(factionId, jumpToHq = false) {
-            if (!FACTION_BY_ID[factionId]) return;
+            if (!FACTION_BY_ID[factionId] || !isFactionVisible(factionId)) return;
             state.activeCommunityId = null;
             state.activeFactionId = (state.activeFactionId === factionId && !jumpToHq) ? null : factionId;
             if (state.activeFactionId && jumpToHq) {
-                const fac = FACTION_BY_ID[state.activeFactionId];
+                const fac = getPublicFaction(FACTION_BY_ID[state.activeFactionId]);
                 const hq = DISTRICT_BY_ID[fac.hqDistrictId];
                 if (hq && state.view === 'map') {
                     state.stratum = hq.stratum;
@@ -12856,7 +12946,7 @@
         }
 
         function openFactionDossier(factionId, toggleSpotlight = false) {
-            if (!FACTION_BY_ID[factionId]) return;
+            if (!FACTION_BY_ID[factionId] || !isFactionVisible(factionId)) return;
             state.codexMode = 'factions';
             state.selectedFactionId = factionId;
             if (toggleSpotlight) {
@@ -13214,6 +13304,8 @@
                 applyMetroTransform();
             });
             window.addEventListener('mouseup', () => { state.metroDragging = false; });
+            window.addEventListener('blur', () => { state.metroDragging = false; state.metroDragMoved = false; });
+            document.addEventListener('mouseleave', () => { state.metroDragging = false; });
 
             vp.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
@@ -13439,7 +13531,8 @@
 
             // 6. All 97 Interactive Stations, Transfer Capsules, Gate Badges & Crisp Labels
             const stationGroup = el('g', {}, world);
-            const activeFac = (state.activeFactionId && isFactionVisible(state.activeFactionId)) ? FACTION_BY_ID[state.activeFactionId] : null;
+            const rawActiveFac = (state.activeFactionId && isFactionVisible(state.activeFactionId)) ? FACTION_BY_ID[state.activeFactionId] : null;
+            const activeFac = rawActiveFac ? getPublicFaction(rawActiveFac) : null;
             const activeComm = (!activeFac && state.activeCommunityId) ? COMMUNITY_BY_ID[state.activeCommunityId] : null;
             const activeHol = state.activeHolidayId ? CALENDAR_BY_ID[state.activeHolidayId] : null;
 
@@ -13626,7 +13719,8 @@
             activeList.forEach(d => {
                 const isSelected = d.id === state.selectedId;
                 const isMatch = matchesSearch(d);
-                const activeFac = (state.activeFactionId && isFactionVisible(state.activeFactionId)) ? FACTION_BY_ID[state.activeFactionId] : null;
+                const rawActiveFac = (state.activeFactionId && isFactionVisible(state.activeFactionId)) ? FACTION_BY_ID[state.activeFactionId] : null;
+                const activeFac = rawActiveFac ? getPublicFaction(rawActiveFac) : null;
                 const activeComm = (!activeFac && state.activeCommunityId) ? COMMUNITY_BY_ID[state.activeCommunityId] : null;
                 const inFac = activeFac ? (activeFac.hqDistrictId === d.id || activeFac.territoryIds.includes(d.id)) : true;
                 const inComm = activeComm ? activeComm.districtIds.includes(d.id) : true;
@@ -13646,7 +13740,11 @@
                     class: `district-poly ${isSelected ? 'selected' : ''}`
                 }, layerDistricts);
 
-                poly.addEventListener('click', (e) => { e.stopPropagation(); selectDistrict(d.id, false); });
+                poly.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (state.mapDragMoved) return;
+                    selectDistrict(d.id, false);
+                });
                 poly.addEventListener('mouseenter', (e) => showTooltip(d, e));
                 poly.addEventListener('mousemove', (e) => moveTooltip(e));
                 poly.addEventListener('mouseleave', hideTooltip);
@@ -13719,16 +13817,22 @@
                 </div>
             ` : '';
             box.innerHTML = `
-                <div class="atlas-eyebrow ink-accent mb-1.5">${title}</div>
-                <div class="space-y-1">
-                    ${items.map(([label, col]) => `
-                        <div class="flex items-center gap-1.5 text-[10.5px] ink-secondary">
-                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col}"></span>
-                            <span class="truncate">${label}</span>
-                        </div>
-                    `).join('')}
-                </div>
-                ${iconLegend}
+                <details open class="group">
+                    <summary class="cursor-pointer select-none flex items-center justify-between gap-2 list-none">
+                        <span class="atlas-eyebrow ink-accent">${title}</span>
+                        <span class="atlas-mono text-[9.5px] ink-muted group-open:hidden">Show</span>
+                        <span class="atlas-mono text-[9.5px] ink-muted hidden group-open:inline">Hide</span>
+                    </summary>
+                    <div class="mt-1.5 space-y-1">
+                        ${items.map(([label, col]) => `
+                            <div class="flex items-center gap-1.5 text-[10.5px] ink-secondary">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col}"></span>
+                                <span class="truncate">${label}</span>
+                            </div>
+                        `).join('')}
+                        ${iconLegend}
+                    </div>
+                </details>
             `;
         }
 
@@ -13780,6 +13884,7 @@
         function initMapInteractions() {
             const vp = document.getElementById('mapViewport');
             if (!vp) return;
+            let originX = 0, originY = 0;
 
             vp.addEventListener('wheel', (e) => {
                 e.preventDefault();
@@ -13788,27 +13893,41 @@
 
             vp.addEventListener('mousedown', (e) => {
                 state.isDragging = true;
+                state.mapDragMoved = false;
+                originX = e.clientX;
+                originY = e.clientY;
                 state.dragStartX = e.clientX - state.panX;
                 state.dragStartY = e.clientY - state.panY;
             });
             window.addEventListener('mousemove', (e) => {
                 if (!state.isDragging) return;
+                if (Math.hypot(e.clientX - originX, e.clientY - originY) > 5) {
+                    state.mapDragMoved = true;
+                }
                 state.panX = e.clientX - state.dragStartX;
                 state.panY = e.clientY - state.dragStartY;
                 applyMapTransform();
             });
             window.addEventListener('mouseup', () => { state.isDragging = false; });
+            window.addEventListener('blur', () => { state.isDragging = false; state.mapDragMoved = false; });
+            document.addEventListener('mouseleave', () => { state.isDragging = false; });
 
             // Touch pan support
             vp.addEventListener('touchstart', (e) => {
                 if (e.touches.length === 1) {
                     state.isDragging = true;
+                    state.mapDragMoved = false;
+                    originX = e.touches[0].clientX;
+                    originY = e.touches[0].clientY;
                     state.dragStartX = e.touches[0].clientX - state.panX;
                     state.dragStartY = e.touches[0].clientY - state.panY;
                 }
             }, { passive: true });
             vp.addEventListener('touchmove', (e) => {
                 if (!state.isDragging || e.touches.length !== 1) return;
+                if (Math.hypot(e.touches[0].clientX - originX, e.touches[0].clientY - originY) > 5) {
+                    state.mapDragMoved = true;
+                }
                 state.panX = e.touches[0].clientX - state.dragStartX;
                 state.panY = e.touches[0].clientY - state.dragStartY;
                 applyMapTransform();
@@ -13860,7 +13979,7 @@
             if (wardOrId === 'Skyway') {
                 return { label: 'Private & Skyway Watch Patrols', tone: '#0284c7', detail: 'Air-access noble islands guarded by Watch patrols and Tain household retinues.' };
             }
-            return { label: 'Zero Regular Watch (Warden Shrine)', tone: '#57534e', detail: 'Guarded chiefly by Silver Flame hermit Warden Gaia Sotharr against lich Gath.' };
+            return { label: 'Zero Regular Watch (Warden Shrine)', tone: '#57534e', detail: state.dmMode ? "Guarded chiefly by Silver Flame hermit Warden Gaia Sotharr against lich Gath." : "Guarded chiefly by solitary Silver Flame anchorite Warden Gaia Sotharr from Warden Tower." };
         }
 
         function renderElevationView() {
@@ -14252,7 +14371,7 @@
             });
             [
                 { y: 318, t: 'No aerial flight past cliff edge', c: T.rivalText },
-                { y: 334, t: 'Darkeye sipped in shadows below', c: T.textMuted }
+                { y: 334, t: state.dmMode ? 'Darkeye sipped in shadows below' : 'Mist-shrouded cliffside tombs', c: T.textMuted }
             ].forEach(ln => {
                 const nt = el('text', { x: 1216, y: ln.y, fill: ln.c, 'font-size': '8.1', 'font-weight': '500' });
                 nt.textContent = ln.t;
@@ -14475,7 +14594,7 @@
                             <div class="flex items-start gap-2.5">
                                 <span class="line-bullet w-8 h-8 text-sm mt-0.5" style="background:${regMeta.color}; color:${regMeta.textCol}">${regMeta.code}</span>
                                 <div>
-                                    <div class="atlas-eyebrow" style="color:${regMeta.color}">${d.region} &middot; ${d.ward}</div>
+                                    <div class="atlas-eyebrow" style="color:${regMeta.color}">${d.region} &middot; ${((d.ward.endsWith(' Plateau') && d.region.endsWith(' Plateau')) || (d.ward.endsWith(' Landing') && d.region.endsWith(' Landing'))) ? d.ward.slice(0, -8) : d.ward}</div>
                                     <h2 class="atlas-title font-bold text-xl ink-primary mt-0.5 leading-tight">
                                         ${d.name}
                                     </h2>
@@ -14489,15 +14608,15 @@
 
                         <div class="mt-3 pt-3 hairline-t flex flex-wrap gap-1.5">
                             <button onclick="openRegionDossier('${d.region.replace(/'/g, "\\'")}')" class="atlas-btn-accent px-2.5 py-1 text-[11px]">
-                                ${d.region} Lore &rarr;
+                                Region Lore &rarr;
                             </button>
-                            <button onclick="focusOnPlateau('${d.id}')" class="atlas-btn px-2.5 py-1 text-[11px]">
-                                Plateau Map
+                            <button onclick="focusOnPlateau('${d.id}')" title="Highlight district on Plateau Map" class="atlas-btn px-2.5 py-1 text-[11px]">
+                                Map
                             </button>
                             <button onclick="toggleFolioItem('districts', '${d.id}')" class="${
                                 isInFolio('districts', d.id) ? 'atlas-btn-solid' : 'atlas-btn-accent'
                             } px-2.5 py-1 text-[11px]">
-                                ${isInFolio('districts', d.id) ? 'Saved in Folio' : '+ Folio'}
+                                ${isInFolio('districts', d.id) ? 'In Folio' : '+ Folio'}
                             </button>
                             <button onclick="copyDistrictShareLink('${d.id}', this)" title="Copy shareable link to this district" class="atlas-btn px-2 py-1 text-[11px]">Copy Link</button>
                         </div>
@@ -14794,7 +14913,7 @@
             });
 
             if (Object.keys(grouped).length === 0) {
-                panel.innerHTML = `<div class="p-4 text-center text-xs ink-muted">No districts, venues, or citizens match "${state.searchQuery}".</div>`;
+                panel.innerHTML = `<div class="p-4 text-center text-xs ink-muted">No districts, venues, or citizens match "${escapeHtml(state.searchQuery)}".</div>`;
                 return;
             }
 
@@ -14937,7 +15056,7 @@
                         ${matchedPowers.map(fp => {
                             const mainDist = DISTRICT_BY_ID[fp.districtId];
                             const encDist = DISTRICT_BY_ID[fp.enclaveDistrictId];
-                            const envoys = (fp.envoyIds || []).filter(isNpcVisible).map(id => NPC_BY_ID[id]).filter(Boolean);
+                            const envoys = (fp.envoyIds || []).filter(isNpcVisible).map(id => NPC_BY_ID[id]).filter(Boolean).map(getPublicNpc);
                             const isOfficial = fp.status.includes('Official');
                             return `
                                 <div class="atlas-card overflow-hidden">
@@ -15378,6 +15497,8 @@
         function toggleDrawer(force) {
             state.drawerOpen = (typeof force === 'boolean') ? force : !state.drawerOpen;
             const drawer = document.getElementById('sideDrawer');
+            const backdrop = document.getElementById('drawerBackdrop');
+            if (backdrop) backdrop.classList.toggle('hidden', !state.drawerOpen);
             if (!drawer) return;
             drawer.classList.toggle('translate-x-full', !state.drawerOpen);
         }
@@ -15533,19 +15654,27 @@
            10B. LIVING CALENDAR CONTROLLER
            ========================================================================= */
         function populateHolidayDropdown() {
-            const sel = document.getElementById('holidaySelect');
-            if (!sel) return;
             const opts = CALENDAR_EVENTS.map(ev =>
                 `<option value="${ev.id}">${ev.date}: ${ev.name}</option>`
             ).join('');
-            sel.innerHTML = `<option value="">Calendar: Year-Round</option>${opts}`;
-            sel.value = state.activeHolidayId;
+            const sel = document.getElementById('holidaySelect');
+            if (sel) {
+                sel.innerHTML = `<option value="">Calendar: Year-Round</option>${opts}`;
+                sel.value = state.activeHolidayId;
+            }
+            const selMob = document.getElementById('holidaySelectMobile');
+            if (selMob) {
+                selMob.innerHTML = `<option value="">Calendar: All</option>${opts}`;
+                selMob.value = state.activeHolidayId;
+            }
         }
 
         function setActiveHoliday(holId, jumpToFirst = false) {
             state.activeHolidayId = CALENDAR_BY_ID[holId] ? holId : '';
             const sel = document.getElementById('holidaySelect');
             if (sel) sel.value = state.activeHolidayId;
+            const selMob = document.getElementById('holidaySelectMobile');
+            if (selMob) selMob.value = state.activeHolidayId;
             if (state.activeHolidayId && jumpToFirst) {
                 const ev = CALENDAR_BY_ID[state.activeHolidayId];
                 const firstD = ev.districtIds.map(id => DISTRICT_BY_ID[id]).find(Boolean);
@@ -15744,10 +15873,18 @@
         function selectWebLink(key, scrollIntoView = false) {
             hideTooltip();
             state.webSelectedLink = (state.webSelectedLink === key) ? null : key;
-            if (state.webSelectedLink && state.webFocusId) {
-                const pair = state.webSelectedLink.split(':')[0].split('--');
-                if (!pair.includes(state.webFocusId)) {
-                    state.webFocusId = null;
+            if (state.webSelectedLink) {
+                if (state.webFocusId) {
+                    const pair = state.webSelectedLink.split(':')[0].split('--');
+                    if (!pair.includes(state.webFocusId)) {
+                        state.webFocusId = null;
+                    }
+                }
+                if (state.webFilter !== 'all' && _webStateCache && Array.isArray(_webStateCache.edgeEls)) {
+                    const match = _webStateCache.edgeEls.find(it => it.key === state.webSelectedLink);
+                    if (!match || !match.isFilterActive) {
+                        state.webFilter = 'all';
+                    }
                 }
             }
             renderPowerWeb();
@@ -16247,10 +16384,25 @@
             const pinnedEdgeObj = pinnedKey ? edges.find(ed => ed.key === pinnedKey) : null;
             if (pinnedKey && !pinnedEdgeObj) state.webSelectedLink = null;
 
+            const isEdgeFilterMatch = (ed) => {
+                if (state.webFilter === 'allies' && ed.type !== 'ally') return false;
+                if (state.webFilter === 'rivals' && ed.type !== 'rival') return false;
+                if (onHousesBoard) {
+                    if (state.webFilter === 'pillars' && !(pillarSet.has(ed.a) && pillarSet.has(ed.b))) return false;
+                    if (state.webFilter === 'schism' && !(schismSet.has(ed.a) && schismSet.has(ed.b))) return false;
+                } else {
+                    if (state.webFilter === 'houses' && !(DRAGONMARKED_HOUSE_IDS.has(ed.a) !== DRAGONMARKED_HOUSE_IDS.has(ed.b))) return false;
+                    if (state.webFilter === 'boromar' && !(boromarSet.has(ed.a) && boromarSet.has(ed.b))) return false;
+                    if (state.webFilter === 'shadow' && !(shadowSet.has(ed.a) && shadowSet.has(ed.b))) return false;
+                }
+                return true;
+            };
+
+            const filterMatchedEdges = edges.filter(isEdgeFilterMatch);
             const focusAllies = focusFac ? new Set() : null;
             const focusRivals = focusFac ? new Set() : null;
             if (focusFac) {
-                edges.forEach(ed => {
+                filterMatchedEdges.forEach(ed => {
                     if (ed.a === focusFac.id) (ed.type === 'ally' ? focusAllies : focusRivals).add(ed.b);
                     else if (ed.b === focusFac.id) (ed.type === 'ally' ? focusAllies : focusRivals).add(ed.a);
                 });
@@ -16278,20 +16430,6 @@
                     if (state.webFilter === 'houses' && !houseStakeNodes.has(f.id)) return false;
                     if (state.webFilter === 'boromar' && !boromarSet.has(f.id)) return false;
                     if (state.webFilter === 'shadow' && !shadowSet.has(f.id)) return false;
-                }
-                return true;
-            };
-
-            const isEdgeFilterMatch = (ed) => {
-                if (state.webFilter === 'allies' && ed.type !== 'ally') return false;
-                if (state.webFilter === 'rivals' && ed.type !== 'rival') return false;
-                if (onHousesBoard) {
-                    if (state.webFilter === 'pillars' && !(pillarSet.has(ed.a) && pillarSet.has(ed.b))) return false;
-                    if (state.webFilter === 'schism' && !(schismSet.has(ed.a) && schismSet.has(ed.b))) return false;
-                } else {
-                    if (state.webFilter === 'houses' && !(DRAGONMARKED_HOUSE_IDS.has(ed.a) !== DRAGONMARKED_HOUSE_IDS.has(ed.b))) return false;
-                    if (state.webFilter === 'boromar' && !(boromarSet.has(ed.a) && boromarSet.has(ed.b))) return false;
-                    if (state.webFilter === 'shadow' && !(shadowSet.has(ed.a) && shadowSet.has(ed.b))) return false;
                 }
                 return true;
             };
@@ -16332,7 +16470,7 @@
                 const isFilterActive = isEdgeFilterMatch(ed);
                 let active = isFilterActive;
                 if (pinnedEdgeObj) active = (ed.key === pinnedEdgeObj.key);
-                else if (focusId) active = (ed.a === focusId || ed.b === focusId);
+                else if (focusId) active = isFilterActive && (ed.a === focusId || ed.b === focusId);
 
                 if (active) activeLedgerEdges.push(ed);
 
@@ -16573,7 +16711,8 @@
                     `;
                 } else if (focusFac) {
                     const hq = DISTRICT_BY_ID[focusFac.hqDistrictId];
-                    const onBoardEdgeKeys = new Set(edges.map(ed => ed.key));
+                    const allBoardEdgeKeys = new Set(edges.map(ed => ed.key));
+                    const filteredBoardEdgeKeys = new Set(filterMatchedEdges.map(ed => ed.key));
                     const onBoardAllies = [];
                     const onBoardRivals = [];
                     const crossBoardTies = [];
@@ -16586,8 +16725,8 @@
                         if (!state.dmMode && DM_ONLY_WEB_LINKS.has(key)) return;
                         const meta = getPublicWebLinkMeta(focusFac.id, other.id, type);
                         const refPart = (meta && state.dmMode) ? ` (${meta.ref})` : '';
-                        if (onBoardEdgeKeys.has(key)) {
-                            if (seenOn.has(key)) return;
+                        if (allBoardEdgeKeys.has(key)) {
+                            if (!filteredBoardEdgeKeys.has(key) || seenOn.has(key)) return;
                             seenOn.add(key);
                             const html = `<button onclick="selectWebLink('${key}')" title="${meta ? `${meta.tag}${refPart}` : ''}" class="atlas-badge ${type === 'ally' ? 'tone-ok' : 'tone-danger'} cursor-pointer hover:opacity-85 text-left"><strong>${other.name}</strong>${meta ? ` &mdash; ${meta.tag}${refPart}` : ''}</button>`;
                             if (type === 'ally') onBoardAllies.push(html);
@@ -16673,6 +16812,11 @@
             const tip = document.getElementById('hoverTooltip');
             if (!tip) return;
             const hq = DISTRICT_BY_ID[f.hqDistrictId];
+            const visEdges = (_webStateCache && Array.isArray(_webStateCache.edges))
+                ? _webStateCache.edges.filter(ed => ed.a === f.id || ed.b === f.id)
+                : [];
+            const allyCnt = visEdges.length ? visEdges.filter(ed => ed.type === 'ally').length : (f.allies || []).length;
+            const rivalCnt = visEdges.length ? visEdges.filter(ed => ed.type === 'rival').length : (f.rivals || []).length;
             tip.innerHTML = `
                 <div class="flex items-center gap-1.5 mb-0.5">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${f.color}"></span>
@@ -16680,9 +16824,9 @@
                 </div>
                 <div class="text-[10px] ink-muted">${f.category} &middot; HQ: ${hq ? hq.name : f.hqDistrictId}</div>
                 <div class="atlas-mono text-[10px] mt-1 flex items-center gap-2">
-                    <span class="ink-ok">${(f.allies || []).length} Allies</span>
+                    <span class="ink-ok">${allyCnt} Allies</span>
                     <span class="ink-muted">&middot;</span>
-                    <span class="ink-danger">${(f.rivals || []).length} Rivals</span>
+                    <span class="ink-danger">${rivalCnt} Rivals</span>
                 </div>
             `;
             tip.classList.remove('hidden');
@@ -16878,6 +17022,15 @@
 
         const FOLIO_STORAGE_KEY = 'sharn_canon_folio_v1';
 
+        function getVisibleFolioTotal() {
+            return (
+                state.folio.regions.filter(id => Boolean(REGION_LORE[id])).length +
+                state.folio.districts.filter(id => Boolean(DISTRICT_BY_ID[id])).length +
+                state.folio.factions.filter(id => FACTION_BY_ID[id] && isFactionVisible(id)).length +
+                state.folio.npcs.filter(id => NPC_BY_ID[id] && isNpcVisible(id)).length
+            );
+        }
+
         function loadFolioState() {
             try {
                 const raw = safeStorageGet(FOLIO_STORAGE_KEY);
@@ -16885,10 +17038,10 @@
                     const parsed = JSON.parse(raw);
                     if (parsed && Array.isArray(parsed.districts)) {
                         state.folio = {
-                            regions: parsed.regions || [],
-                            districts: parsed.districts || [],
-                            factions: parsed.factions || [],
-                            npcs: parsed.npcs || []
+                            regions: (Array.isArray(parsed.regions) ? parsed.regions : []).filter(id => Boolean(REGION_LORE[id])),
+                            districts: (Array.isArray(parsed.districts) ? parsed.districts : []).filter(id => Boolean(DISTRICT_BY_ID[id])),
+                            factions: (Array.isArray(parsed.factions) ? parsed.factions : []).filter(id => Boolean(FACTION_BY_ID[id])),
+                            npcs: (Array.isArray(parsed.npcs) ? parsed.npcs : []).filter(id => Boolean(NPC_BY_ID[id]))
                         };
                     }
                 }
@@ -16923,8 +17076,7 @@
         function updateFolioBadge() {
             const badge = document.getElementById('folioCountBadge');
             if (!badge) return;
-            const total = state.folio.regions.length + state.folio.districts.length + state.folio.factions.length + state.folio.npcs.length;
-            badge.textContent = String(total);
+            badge.textContent = String(getVisibleFolioTotal());
         }
 
         function openGazetteerVolume(key) {
@@ -17003,7 +17155,7 @@
             const box = document.getElementById('folioContent');
             if (!box) return;
             const vol = getVisibleGazetteerVolume(state.folioVolume);
-            const total = state.folio.regions.length + state.folio.districts.length + state.folio.factions.length + state.folio.npcs.length;
+            const total = getVisibleFolioTotal();
 
             if (total === 0 && !vol) {
                 box.innerHTML = `
@@ -17122,7 +17274,7 @@
                 return `
                     <div class="print-card atlas-card p-3.5 space-y-1">
                         <div class="flex items-start justify-between gap-2">
-                            <h4 class="font-semibold text-xs ink-primary">${rawN.name} <span class="ink-secondary font-normal">&mdash; ${pub.title}</span></h4>
+                            <h4 class="font-semibold text-xs ink-primary">${pub.name} <span class="ink-secondary font-normal">&mdash; ${pub.title}</span></h4>
                             <button onclick="toggleFolioItem('npcs', '${rawN.id}')" class="no-print text-[10.5px] font-medium hover:underline" style="color: var(--danger-ink)">Remove</button>
                         </div>
                         <div class="atlas-mono text-[10.5px]" style="color: var(--accent-ink)">${pub.statline} &middot; ${pub.location} (${d ? d.name : rawN.districtId})</div>
@@ -17371,10 +17523,20 @@
                         if (!bParam && DRAGONMARKED_HOUSE_IDS.has(pair[0]) && DRAGONMARKED_HOUSE_IDS.has(pair[1])) {
                             state.webBoard = 'houses';
                         }
+                        if (state.webFocusId && !pair.includes(state.webFocusId)) {
+                            state.webFocusId = null;
+                        }
                     }
+                }
+                if (state.webFocusId) {
+                    const onResolvedBoard = state.webBoard === 'houses'
+                        ? DRAGONMARKED_HOUSE_IDS.has(state.webFocusId)
+                        : (!DRAGONMARKED_HOUSE_IDS.has(state.webFocusId) || SHARN_CITY_HOUSE_IDS.has(state.webFocusId));
+                    if (!onResolvedBoard) state.webFocusId = null;
                 }
 
                 buildLocationIndex();
+            updateFolioBadge();
                 loadFolioState();
                 initMetroInteractions();
                 initMapInteractions();
