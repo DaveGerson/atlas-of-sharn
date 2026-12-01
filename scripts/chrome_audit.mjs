@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SERVE_DIR = REPO_ROOT;
 const OUT_DIR = process.env.AUDIT_OUT_DIR || path.join(REPO_ROOT, '.audit-out');
+const BRAIN_DIR = process.env.AUDIT_BRAIN_DIR || '/home/djiv/.gemini/antigravity-cli/brain/9e00dc49-aae7-4c0f-a302-94a1159a6a0e';
 const PORT = Number(process.env.AUDIT_PORT || (18800 + Math.floor(Math.random() * 900)));
 const DBG_PORT = Number(process.env.AUDIT_DBG_PORT || (19300 + Math.floor(Math.random() * 900)));
 const PROF_DIR = path.join(os.tmpdir(), `sharn-chrome-prof-${process.pid}-${Date.now()}`);
@@ -56,9 +57,14 @@ class CDP {
     }
     return r.result ? r.result.value : undefined;
   }
-  async screenshot(filename) {
+  async screenshot(filename, copyToBrain = false) {
     const { data } = await this.send('Page.captureScreenshot', { format: 'png' });
-    fs.writeFileSync(path.join(OUT_DIR, filename), Buffer.from(data, 'base64'));
+    const buf = Buffer.from(data, 'base64');
+    fs.writeFileSync(path.join(OUT_DIR, filename), buf);
+    if (copyToBrain && BRAIN_DIR) {
+      fs.mkdirSync(BRAIN_DIR, { recursive: true });
+      fs.writeFileSync(path.join(BRAIN_DIR, filename), buf);
+    }
   }
   close() {
     try { this.ws.close(); } catch (_) {}
@@ -86,7 +92,15 @@ async function main() {
   for (const s of scripts) {
     new Function(s);
   }
-  console.log(`0. JS Syntax Check: OK (${scripts.length} inline scripts)`);
+  const modularJsFiles = [
+    path.join(SERVE_DIR, 'data', 'locations-canon.js'),
+    path.join(SERVE_DIR, 'js', 'location-modals.js')
+  ];
+  for (const filePath of modularJsFiles) {
+    const src = fs.readFileSync(filePath, 'utf8');
+    new Function(src);
+  }
+  console.log(`0. JS Syntax Check: OK (${scripts.length} inline scripts + ${modularJsFiles.length} modular JS files)`);
 
   if (!CHROME_BIN) {
     throw new Error('Chrome/Chromium executable not found; set CHROME_BIN to run headless browser audit');
@@ -411,6 +425,386 @@ async function main() {
     }
     await cdp.screenshot('36_dm_mode_web.png');
 
+    // 6. Item UI & 100% SCoT Citation Coverage (Desktop 1440x900, Player Mode, Light Theme)
+    await nav(`http://127.0.0.1:${PORT}/index.html`);
+    await cdp.eval(`(() => {
+      applyTheme('light', true);
+      selectDistrict('clifftop', true);
+      const towerHeading = Array.from(document.querySelectorAll('#panelDetail h3')).find(h => h.textContent.includes('Named Towers'));
+      if (towerHeading) towerHeading.scrollIntoView({ block: 'start' });
+    })()`);
+    await sleep(250);
+    assertNoErrors('LocationItemsUI');
+    const itemUi = await cdp.eval(`(() => {
+      const majors = Array.from(document.querySelectorAll('#panelDetail .loc-item-major'));
+      const minors = Array.from(document.querySelectorAll('#panelDetail .loc-item-minor'));
+      const towers = Array.from(document.querySelectorAll('#panelDetail .loc-tower-pill'));
+      const buildings = Array.from(document.querySelectorAll('#panelDetail .loc-building-chip'));
+      const allTagged = [...majors, ...minors, ...towers, ...buildings];
+      const missingScotRef = allTagged.filter(el => !(el.dataset && el.dataset.scotRef && el.dataset.scotRef.trim())).length;
+
+      // Every visible SCOT_DETAILS venue across all 97 districts resolves cleanly through SHARN_LOCATIONS_CANON
+      const CANON = window.SHARN_LOCATIONS_CANON;
+      const unresolvedVenues = [];
+      let totalVisibleVenues = 0;
+      DISTRICTS.forEach(d => {
+        const vis = getVisibleVenues(d.id, SCOT_DETAILS[d.id]);
+        vis.forEach(v => {
+          totalVisibleVenues++;
+          const rec = CANON && CANON.resolveVenue(d.id, v.name);
+          const proj = rec ? getProjectedLocation(rec) : null;
+          if (!rec || !proj) unresolvedVenues.push(d.id + '::' + v.name);
+        });
+      });
+
+      // Codex Needs
+      openCodexView('locations', 'needs');
+      const needsCards = Array.from(document.querySelectorAll('#panelCodex .loc-needs-card'));
+      const needsBadFooter = needsCards.filter(c => {
+        const f = c.querySelector('.loc-scot-inline-footer');
+        return !f || !f.innerText.includes('Sharn: City of Towers') || !(f.dataset && f.dataset.scotRef && f.dataset.scotRef.trim());
+      }).length;
+
+      // Codex Venues
+      openCodexView('locations', 'venues');
+      const codexVenueCards = Array.from(document.querySelectorAll('#panelCodex .loc-item-card'));
+      const codexVenueBadScot = codexVenueCards.filter(c => !(c.dataset && c.dataset.scotRef && c.dataset.scotRef.trim())).length;
+
+      // Restore District Detail view of Clifftop for screenshot
+      selectDistrict('clifftop', true);
+      const towerHeading = Array.from(document.querySelectorAll('#panelDetail h3')).find(h => h.textContent.includes('Named Towers'));
+      if (towerHeading) towerHeading.scrollIntoView({ block: 'start' });
+
+      return {
+        majors: majors.length,
+        minors: minors.length,
+        towers: towers.length,
+        buildings: buildings.length,
+        missingScotRef,
+        totalVisibleVenues,
+        unresolvedVenues,
+        needsCount: needsCards.length,
+        needsBadFooter,
+        codexVenueCount: codexVenueCards.length,
+        codexVenueBadScot
+      };
+    })()`);
+    console.log('6. Item UI & SCoT Coverage:', JSON.stringify(itemUi));
+    if (
+      itemUi.majors < 1 || itemUi.minors < 1 || itemUi.towers < 1 || itemUi.buildings < 1 ||
+      itemUi.missingScotRef > 0 || itemUi.unresolvedVenues.length > 0 ||
+      itemUi.needsCount !== 11 || itemUi.needsBadFooter > 0 ||
+      itemUi.codexVenueCount < 190 || itemUi.codexVenueBadScot > 0
+    ) {
+      throw new Error('Item UI & SCoT coverage check failed: ' + JSON.stringify(itemUi));
+    }
+    await sleep(150);
+    await cdp.screenshot('loc_01_district_items_light.png', true);
+
+    // 7. Minor Location Modal (Player Mode, Light & Dark + Escape)
+    await cdp.eval(`openLocationModal('clifftop::The Drunken Dragon')`);
+    await sleep(200);
+    const minorLight = await cdp.eval(`(() => {
+      const backdrop = document.getElementById('locationModal');
+      const dialog = document.getElementById('locationDialog');
+      const title = document.getElementById('locModalTitle')?.textContent.trim() || '';
+      const bodyTxt = dialog?.querySelector('.loc-modal-body')?.innerText.trim() || '';
+      const scotEl = dialog?.querySelector('.loc-scot-ledger');
+      return {
+        open: backdrop && !backdrop.classList.contains('hidden'),
+        variant: dialog?.getAttribute('data-variant'),
+        title,
+        bodyLen: bodyTxt.length,
+        scotText: scotEl?.innerText.trim() || '',
+        scotRef: scotEl?.getAttribute('data-scot-ref') || '',
+        dmCallouts: document.querySelectorAll('.loc-dm-callout').length
+      };
+    })()`);
+    console.log('7a. Minor Modal (Light):', JSON.stringify(minorLight));
+    if (
+      !minorLight.open || minorLight.variant !== 'minor' ||
+      !minorLight.title.includes('Drunken Dragon') || minorLight.bodyLen < 40 ||
+      !minorLight.scotText.includes('Sharn: City of Towers') || !minorLight.scotRef ||
+      minorLight.dmCallouts !== 0
+    ) {
+      throw new Error('Minor Modal (Light) check failed: ' + JSON.stringify(minorLight));
+    }
+    await cdp.screenshot('loc_02_minor_modal_light.png', true);
+
+    await cdp.eval(`applyTheme('dark', true)`);
+    await sleep(150);
+    const minorDark = await cdp.eval(`(() => {
+      const dialog = document.getElementById('locationDialog');
+      return {
+        darkClass: document.documentElement.classList.contains('dark-atlas'),
+        open: !document.getElementById('locationModal').classList.contains('hidden'),
+        variant: dialog?.getAttribute('data-variant'),
+        dmCallouts: document.querySelectorAll('.loc-dm-callout').length
+      };
+    })()`);
+    await cdp.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
+    await sleep(150);
+    const minorEscClosed = await cdp.eval(`document.getElementById('locationModal').classList.contains('hidden')`);
+    console.log('7b. Minor Modal (Dark + Escape):', JSON.stringify({ ...minorDark, minorEscClosed }));
+    if (!minorDark.darkClass || !minorDark.open || minorDark.variant !== 'minor' || minorDark.dmCallouts !== 0 || !minorEscClosed) {
+      throw new Error('Minor Modal (Dark + Escape) check failed: ' + JSON.stringify({ ...minorDark, minorEscClosed }));
+    }
+
+    // 8. Major Location Modal (Player Mode Light & Dark)
+    await cdp.eval(`(() => {
+      applyTheme('light', true);
+      selectDistrict('university-district', true);
+      openLocationModal('morgrave-university');
+    })()`);
+    await sleep(250);
+    const majorLight = await cdp.eval(`(() => {
+      const backdrop = document.getElementById('locationModal');
+      const dialog = document.getElementById('locationDialog');
+      const wings = Array.from(dialog?.querySelectorAll('.loc-wing-card') || []);
+      const wingText = wings.map(w => w.innerText).join(' ');
+      const npcs = dialog?.querySelectorAll('.loc-npc-mini').length || 0;
+      const factions = dialog?.querySelectorAll('.loc-major-rail .atlas-chip').length || 0;
+      const scotEl = dialog?.querySelector('.loc-scot-ledger');
+      const shareUrl = getShareableLocationUrl('morgrave-university');
+      return {
+        open: backdrop && !backdrop.classList.contains('hidden'),
+        variant: dialog?.getAttribute('data-variant'),
+        title: document.getElementById('locModalTitle')?.textContent.trim() || '',
+        wingCount: wings.length,
+        hasLarethAndDezina: wingText.includes('Lareth Hall') && wingText.includes('Dezina Museum'),
+        npcs,
+        factions,
+        scotText: scotEl?.innerText.trim() || '',
+        scotRef: scotEl?.getAttribute('data-scot-ref') || '',
+        dmCallouts: document.querySelectorAll('.loc-dm-callout').length,
+        shareUrl
+      };
+    })()`);
+    console.log('8a. Major Modal (Light):', JSON.stringify(majorLight));
+    if (
+      !majorLight.open || majorLight.variant !== 'major' ||
+      !majorLight.title.includes('Morgrave University') ||
+      majorLight.wingCount < 4 || !majorLight.hasLarethAndDezina ||
+      majorLight.npcs < 1 || majorLight.factions < 1 ||
+      !majorLight.scotText.includes('Sharn: City of Towers') || !majorLight.scotText.includes('68–72') ||
+      majorLight.dmCallouts !== 0 ||
+      majorLight.shareUrl.includes('dm=') || !majorLight.shareUrl.includes('loc=morgrave-university')
+    ) {
+      throw new Error('Major Modal (Light) check failed: ' + JSON.stringify(majorLight));
+    }
+    await cdp.screenshot('loc_03_major_modal_light.png', true);
+
+    await cdp.eval(`applyTheme('dark', true)`);
+    await sleep(200);
+    const majorDark = await cdp.eval(`(() => {
+      const dialog = document.getElementById('locationDialog');
+      return {
+        darkClass: document.documentElement.classList.contains('dark-atlas'),
+        open: !document.getElementById('locationModal').classList.contains('hidden'),
+        variant: dialog?.getAttribute('data-variant'),
+        wingCount: dialog?.querySelectorAll('.loc-wing-card').length || 0,
+        dmCallouts: document.querySelectorAll('.loc-dm-callout').length
+      };
+    })()`);
+    console.log('8b. Major Modal (Dark):', JSON.stringify(majorDark));
+    if (!majorDark.darkClass || !majorDark.open || majorDark.variant !== 'major' || majorDark.wingCount < 4 || majorDark.dmCallouts !== 0) {
+      throw new Error('Major Modal (Dark) check failed: ' + JSON.stringify(majorDark));
+    }
+    await cdp.screenshot('loc_04_major_modal_dark.png', true);
+    await cdp.eval(`(() => { closeLocationModal(); applyTheme('light', true); })()`);
+    await sleep(150);
+
+    // 9. Multi-Venue Map Pin Picker & Back-to-Picker
+    await cdp.eval(`openLocationByMapPin('clifftop', 'Drunken Dragon & Clifftop Guild')`);
+    await sleep(200);
+    const pickerOpen = await cdp.eval(`(() => {
+      const dialog = document.getElementById('locationDialog');
+      const options = dialog?.querySelectorAll('.loc-picker-option') || [];
+      return {
+        open: !document.getElementById('locationModal').classList.contains('hidden'),
+        variant: dialog?.getAttribute('data-variant'),
+        optionCount: options.length
+      };
+    })()`);
+    console.log('9a. Pin Picker:', JSON.stringify(pickerOpen));
+    if (!pickerOpen.open || pickerOpen.variant !== 'picker' || pickerOpen.optionCount < 2) {
+      throw new Error('Pin Picker check failed: ' + JSON.stringify(pickerOpen));
+    }
+    await cdp.screenshot('loc_05_pin_picker_light.png', true);
+
+    const pickerRoundtrip = await cdp.eval(`(() => {
+      const opt = document.querySelector('#locationDialog .loc-picker-option');
+      opt.click();
+      const childVariant = document.getElementById('locationDialog')?.getAttribute('data-variant');
+      const backBtn = document.querySelector('#locationDialog .loc-back-picker-btn');
+      const hasBackBtn = Boolean(backBtn);
+      if (backBtn) backBtn.click();
+      const returnedVariant = document.getElementById('locationDialog')?.getAttribute('data-variant');
+      const returnedOpts = document.querySelectorAll('#locationDialog .loc-picker-option').length;
+      closeLocationModal();
+      return { childVariant, hasBackBtn, returnedVariant, returnedOpts };
+    })()`);
+    console.log('9b. Pin Picker Back-to-Picker:', JSON.stringify(pickerRoundtrip));
+    if (!pickerRoundtrip.hasBackBtn || (pickerRoundtrip.childVariant !== 'major' && pickerRoundtrip.childVariant !== 'minor') || pickerRoundtrip.returnedVariant !== 'picker' || pickerRoundtrip.returnedOpts < 2) {
+      throw new Error('Pin Picker roundtrip failed: ' + JSON.stringify(pickerRoundtrip));
+    }
+
+    // 10. Synthesized Tower & Building Modals
+    const synthCheck = await cdp.eval(`(() => {
+      const CANON = window.SHARN_LOCATIONS_CANON;
+
+      // Test a synthesized Tower pill (pick a district tower without a standalone match, e.g. university-district)
+      selectDistrict('university-district', true);
+      const univExpectedLedger = CANON.districtCitations['university-district'].ledgerLabel;
+      const towerBtn = Array.from(document.querySelectorAll('#panelDetail .loc-tower-pill')).find(btn => {
+        const tName = btn.dataset.towerName;
+        return !CANON.resolveTowerOrBuilding('tower', 'university-district', tName, false);
+      }) || document.querySelector('#panelDetail .loc-tower-pill');
+      towerBtn.click();
+      const towerTitle = document.getElementById('locModalTitle')?.textContent.trim() || '';
+      const towerScot = document.querySelector('#locationDialog .loc-scot-ledger')?.innerText.trim() || '';
+      const towerTier = document.querySelector('#locationDialog .loc-tier-pill')?.textContent.trim() || '';
+      const towerOpen = !document.getElementById('locationModal').classList.contains('hidden');
+      closeLocationModal();
+
+      // Test a synthesized Building chip in clifftop
+      selectDistrict('clifftop', true);
+      const clifftopExpectedLedger = CANON.districtCitations['clifftop'].ledgerLabel;
+      const bldgBtn = Array.from(document.querySelectorAll('#panelDetail .loc-building-chip')).find(btn => {
+        const bName = btn.dataset.buildingName;
+        return !CANON.resolveTowerOrBuilding('building', 'clifftop', bName, false);
+      }) || document.querySelector('#panelDetail .loc-building-chip');
+      bldgBtn.click();
+      const bldgTitle = document.getElementById('locModalTitle')?.textContent.trim() || '';
+      const bldgScot = document.querySelector('#locationDialog .loc-scot-ledger')?.innerText.trim() || '';
+      const bldgTier = document.querySelector('#locationDialog .loc-tier-pill')?.textContent.trim() || '';
+      const bldgOpen = !document.getElementById('locationModal').classList.contains('hidden');
+      closeLocationModal();
+
+      return {
+        towerOpen, towerTitle, towerTier, towerScot, univExpectedLedger,
+        bldgOpen, bldgTitle, bldgTier, bldgScot, clifftopExpectedLedger
+      };
+    })()`);
+    console.log('10. Synthesized Tower & Building Modals:', JSON.stringify(synthCheck));
+    if (
+      !synthCheck.towerOpen || !synthCheck.towerTitle || !synthCheck.towerScot.includes('Sharn: City of Towers') || !synthCheck.towerScot.includes(synthCheck.univExpectedLedger) ||
+      !synthCheck.bldgOpen || !synthCheck.bldgTitle || !synthCheck.bldgScot.includes('Sharn: City of Towers') || !synthCheck.bldgScot.includes(synthCheck.clifftopExpectedLedger)
+    ) {
+      throw new Error('Synthesized Tower/Building Modal check failed: ' + JSON.stringify(synthCheck));
+    }
+    assertNoErrors('LocationModalsPlayer');
+
+    // 11. Deep-Link & DM-Toggle Security + Major DM Mode
+    await nav(`http://127.0.0.1:${PORT}/index.html?loc=morgrave-university`);
+    await sleep(250);
+    const deepMajor = await cdp.eval(`({
+      open: !document.getElementById('locationModal').classList.contains('hidden'),
+      variant: document.getElementById('locationDialog')?.getAttribute('data-variant'),
+      title: document.getElementById('locModalTitle')?.textContent.trim() || '',
+      dmCallouts: document.querySelectorAll('.loc-dm-callout').length
+    })`);
+    console.log('11a. Deep-Link ?loc=morgrave-university:', JSON.stringify(deepMajor));
+    if (!deepMajor.open || deepMajor.variant !== 'major' || !deepMajor.title.includes('Morgrave University') || deepMajor.dmCallouts !== 0) {
+      throw new Error('Deep-link Major check failed: ' + JSON.stringify(deepMajor));
+    }
+
+    await nav(`http://127.0.0.1:${PORT}/index.html?loc=${encodeURIComponent('dragon-towers::House Tarkanan Mansion')}`);
+    await sleep(250);
+    const deepDmBlocked = await cdp.eval(`({
+      closed: document.getElementById('locationModal').classList.contains('hidden'),
+      dmState: state.dmMode
+    })`);
+    console.log('11b. Deep-Link dmOnly blocked in Player Mode:', JSON.stringify(deepDmBlocked));
+    if (!deepDmBlocked.closed || deepDmBlocked.dmState) {
+      throw new Error('Player Mode failed to block dmOnly ?loc= deep-link: ' + JSON.stringify(deepDmBlocked));
+    }
+
+    // 11b-extra. Adversarial Regression Guards (Scrubbed Fronts, Spoofed/Cross-Kind ?loc=, Guard Order, Deduped NPCs, '/' Focus Trap)
+    await nav(`http://127.0.0.1:${PORT}/index.html?loc=${encodeURIComponent('building::clifftop::Spoofed Test')}`);
+    await sleep(200);
+    const spoofBlocked = await cdp.eval(`document.getElementById('locationModal').classList.contains('hidden')`);
+    await nav(`http://127.0.0.1:${PORT}/index.html?loc=${encodeURIComponent('tower::high-walls::Shrines: Dragon Below, Radiant Idols')}`);
+    await sleep(200);
+    const crossKindBlocked = await cdp.eval(`document.getElementById('locationModal').classList.contains('hidden')`);
+
+    const advPlayerGuards = await cdp.eval(`(() => {
+      // (a) Scrubbed fronts must not expose covert syndicate chips or Ch. 5 Tyrants/Boromar pages in Player Mode
+      openLocationModal('callestan::The Cracked Mirror');
+      const mirrorTxt = document.getElementById('locationDialog')?.innerText || '';
+      const mirrorClean = !/tyrants|155/i.test(mirrorTxt);
+      closeLocationModal();
+
+      openLocationModal("dragoneyes::Velvet's");
+      const velvetTxt = document.getElementById('locationDialog')?.innerText || '';
+      const velvetClean = !/tyrants/i.test(velvetTxt);
+      closeLocationModal();
+
+      openLocationModal('callestan::Silvermist');
+      const silverTxt = document.getElementById('locationDialog')?.innerText || '';
+      const silverClean = !/boromar/i.test(silverTxt);
+      closeLocationModal();
+
+      openLocationModal('little-plains::Talenta Council Hall & Dino Ledges');
+      const plainsTxt = document.getElementById('locationDialog')?.innerText || '';
+      const plainsClean = !/boromar|150/i.test(plainsTxt);
+      closeLocationModal();
+
+      // (c) Guard order on openTowerOrBuildingModal for DM_ONLY_NAMED_TOWERS
+      const grayHouseRet = openTowerOrBuildingModal('tower', 'ocean-view', 'The Gray House');
+      const grayHouseClosed = document.getElementById('locationModal').classList.contains('hidden');
+
+      // (d) Deduplicated Ellfate NPC card + '/' shortcut blocked while modal is open
+      openLocationModal("olladras-kitchen::Ellfate's Eatery");
+      const ellfateNpcCards = document.querySelectorAll('#locationDialog .loc-npc-mini').length;
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+      const slashDidNotStealFocus = document.activeElement !== document.getElementById('searchInput');
+      closeLocationModal();
+
+      return {
+        mirrorClean, velvetClean, silverClean, plainsClean,
+        grayHouseRet, grayHouseClosed,
+        ellfateNpcCards, slashDidNotStealFocus
+      };
+    })()`);
+    console.log('11b-extra. Adversarial Regression Guards:', JSON.stringify({ spoofBlocked, crossKindBlocked, ...advPlayerGuards }));
+    if (
+      !spoofBlocked || !crossKindBlocked ||
+      !advPlayerGuards.mirrorClean || !advPlayerGuards.velvetClean ||
+      !advPlayerGuards.silverClean || !advPlayerGuards.plainsClean ||
+      advPlayerGuards.grayHouseRet !== false || !advPlayerGuards.grayHouseClosed ||
+      advPlayerGuards.ellfateNpcCards !== 1 || !advPlayerGuards.slashDidNotStealFocus
+    ) {
+      throw new Error('Adversarial regression guard failed: ' + JSON.stringify({ spoofBlocked, crossKindBlocked, ...advPlayerGuards }));
+    }
+
+    await nav(`http://127.0.0.1:${PORT}/index.html?dm=1`);
+    await sleep(200);
+    const dmSecurityCheck = await cdp.eval(`(() => {
+      openLocationModal('morgrave-university');
+      const majorDmCallouts = document.querySelectorAll('.loc-dm-callout').length;
+      const dmShareUrl = getShareableLocationUrl('morgrave-university');
+      closeLocationModal();
+
+      openLocationModal('dragon-towers::House Tarkanan Mansion');
+      const tarkananOpenInDm = !document.getElementById('locationModal').classList.contains('hidden');
+      const tarkananDmCallouts = document.querySelectorAll('.loc-dm-callout').length;
+      applyDmMode(false);
+      const closedAfterDmOff = document.getElementById('locationModal').classList.contains('hidden');
+      return { majorDmCallouts, dmShareUrl, tarkananOpenInDm, tarkananDmCallouts, closedAfterDmOff };
+    })()`);
+    console.log('11c. DM Major + DM-Toggle Auto-Close Security:', JSON.stringify(dmSecurityCheck));
+    if (
+      dmSecurityCheck.majorDmCallouts < 1 ||
+      dmSecurityCheck.dmShareUrl.includes('dm=') ||
+      !dmSecurityCheck.tarkananOpenInDm ||
+      dmSecurityCheck.tarkananDmCallouts < 1 ||
+      !dmSecurityCheck.closedAfterDmOff
+    ) {
+      throw new Error('DM Mode / Auto-close security check failed: ' + JSON.stringify(dmSecurityCheck));
+    }
+    assertNoErrors('LocationDeepLinkSecurity');
+
     // 3. Mobile (390x844, Player View)
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     await nav(`http://127.0.0.1:${PORT}/index.html`);
@@ -431,6 +825,75 @@ async function main() {
       throw new Error('Mobile check failed: ' + JSON.stringify(mob));
     }
     await cdp.screenshot('37_mobile_player_drawer.png');
+
+    // 12. Mobile (390x844) Major & Minor Location Modals
+    await cdp.eval(`(() => {
+      if (state.drawerOpen) toggleDrawer(false);
+      applyTheme('light', true);
+      openLocationModal('morgrave-university');
+    })()`);
+    await sleep(250);
+    const mobMajor = await cdp.eval(`(() => {
+      const dialog = document.getElementById('locationDialog');
+      const footer = dialog?.querySelector('.loc-modal-footer');
+      const closeBtn = dialog?.querySelector('.loc-modal-close');
+      const fRect = footer ? footer.getBoundingClientRect() : null;
+      const cRect = closeBtn ? closeBtn.getBoundingClientRect() : null;
+      return {
+        open: !document.getElementById('locationModal').classList.contains('hidden'),
+        variant: dialog?.getAttribute('data-variant'),
+        docScrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        innerH: window.innerHeight,
+        dlgScrollW: dialog?.scrollWidth || 0,
+        dlgClientW: dialog?.clientWidth || 0,
+        footerVisible: Boolean(fRect && fRect.height > 0 && fRect.bottom <= window.innerHeight + 2 && fRect.top >= 0),
+        closeVisible: Boolean(cRect && cRect.width > 0 && cRect.height > 0 && cRect.right <= window.innerWidth + 2 && cRect.top >= 0)
+      };
+    })()`);
+    console.log('12a. Mobile Major Modal:', JSON.stringify(mobMajor));
+    if (
+      !mobMajor.open || mobMajor.variant !== 'major' ||
+      mobMajor.docScrollW > mobMajor.innerW ||
+      mobMajor.dlgScrollW > mobMajor.dlgClientW + 1 ||
+      !mobMajor.footerVisible || !mobMajor.closeVisible
+    ) {
+      throw new Error('Mobile Major Modal check failed: ' + JSON.stringify(mobMajor));
+    }
+    await cdp.screenshot('loc_06_mobile_major_modal.png', true);
+
+    await cdp.eval(`(() => {
+      closeLocationModal();
+      openLocationModal('clifftop::The Drunken Dragon');
+    })()`);
+    await sleep(200);
+    const mobMinor = await cdp.eval(`(() => {
+      const dialog = document.getElementById('locationDialog');
+      const footer = dialog?.querySelector('.loc-modal-footer');
+      const closeBtn = dialog?.querySelector('.loc-modal-close');
+      const fRect = footer ? footer.getBoundingClientRect() : null;
+      const cRect = closeBtn ? closeBtn.getBoundingClientRect() : null;
+      return {
+        open: !document.getElementById('locationModal').classList.contains('hidden'),
+        variant: dialog?.getAttribute('data-variant'),
+        docScrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        dlgScrollW: dialog?.scrollWidth || 0,
+        dlgClientW: dialog?.clientWidth || 0,
+        footerVisible: Boolean(fRect && fRect.height > 0 && fRect.bottom <= window.innerHeight + 2 && fRect.top >= 0),
+        closeVisible: Boolean(cRect && cRect.width > 0 && cRect.height > 0 && cRect.right <= window.innerWidth + 2 && cRect.top >= 0)
+      };
+    })()`);
+    console.log('12b. Mobile Minor Modal:', JSON.stringify(mobMinor));
+    if (
+      !mobMinor.open || mobMinor.variant !== 'minor' ||
+      mobMinor.docScrollW > mobMinor.innerW ||
+      mobMinor.dlgScrollW > mobMinor.dlgClientW + 1 ||
+      !mobMinor.footerVisible || !mobMinor.closeVisible
+    ) {
+      throw new Error('Mobile Minor Modal check failed: ' + JSON.stringify(mobMinor));
+    }
+    assertNoErrors('MobileLocationModals');
 
     console.log('ALL CHROME AUDITS PASSED WITH ZERO ERRORS.');
     cdp.close();

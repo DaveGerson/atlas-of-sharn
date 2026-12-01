@@ -489,6 +489,7 @@
             }
         }
     </style>
+    <link rel="stylesheet" href="styles/location-modals.css" />
 </head>
 <body class="h-screen w-screen flex flex-col overflow-hidden select-none">
 
@@ -1110,6 +1111,12 @@
         </div>
     </div>
 
+    <!-- ==================== LOCATION DETAIL & DISAMBIGUATION MODAL ==================== -->
+    <div id="locationModal" class="loc-modal-backdrop hidden" role="presentation">
+        <div id="locationDialog" class="loc-modal-dialog loc-modal-minor" role="dialog" aria-modal="true" aria-labelledby="locModalTitle" aria-describedby="locModalSubtitle" tabindex="-1" data-variant="minor" data-loc-cat="landmark"></div>
+    </div>
+
+    <script src="data/locations-canon.js"></script>
     <script>
         /* =========================================================================
            1. REGION METADATA, COLOR PALETTES & WARD STAT BLOCKS
@@ -10988,11 +10995,25 @@
         function renderLocationSvgIcon(ic, cx, cy, parent, districtObj, scale = 1) {
             const meta = ICON_TYPES[ic.type] || ICON_TYPES.market;
             const T = getThemeTokens();
+            const CANON = typeof window !== 'undefined' ? window.SHARN_LOCATIONS_CANON : null;
+            const resolvedTargets = (CANON && CANON.resolvePinTargets && districtObj)
+                ? CANON.resolvePinTargets(districtObj.id, ic.label, state.dmMode)
+                : [];
+            const isMulti = resolvedTargets.length > 1;
+            const icLabel = getVisibleMapIconLabel(ic.label);
+
             const g = el('g', {
                 transform: 'translate(' + cx + ', ' + cy + ') scale(' + scale + ')',
-                class: 'cursor-pointer',
+                class: 'loc-map-pin' + (isMulti ? ' loc-map-pin-multi' : '') + ' cursor-pointer',
+                role: 'button',
+                tabindex: '0',
+                'aria-haspopup': 'dialog',
+                'aria-label': 'Inspect ' + icLabel + (districtObj ? ' in ' + districtObj.name : ''),
                 style: 'filter: drop-shadow(0 1px 2px rgba(0,0,0,0.22));'
             }, parent);
+
+            // Subtle concentric hover/focus ring cue
+            el('circle', { class: 'loc-pin-ring', cx: 0, cy: 0, r: 11.2, fill: 'none', stroke: meta.color, 'stroke-width': 1.3, 'stroke-dasharray': '2.5 2' }, g);
 
             // Crisp pin circle with semantic pigment border
             el('circle', { cx: 0, cy: 0, r: 8.5, fill: T.pinBg, stroke: meta.color, 'stroke-width': 1.7 }, g);
@@ -11017,11 +11038,32 @@
                 el('path', { d: 'M -4.6,-2 L 0,-0.6 L 4.6,-2 L 3.8,2.5 L 1.2,1.2 L 0,2.5 L -1.2,1.2 L -3.8,2.5 Z', fill: meta.color }, g);
             }
 
+            // Multi-venue count pip when pin bundles 2+ visible canonical venues
+            if (isMulti) {
+                el('circle', { cx: 6.5, cy: -6.5, r: 3.8, fill: meta.color, stroke: T.pinBg, 'stroke-width': 0.9 }, g);
+                const pip = el('text', { x: 6.5, y: -4.5, fill: '#ffffff', 'font-size': '5.5', 'font-weight': '700', 'text-anchor': 'middle', 'pointer-events': 'none' }, g);
+                pip.textContent = String(resolvedTargets.length);
+            }
+
             if (districtObj) {
+                const triggerPinModal = () => {
+                    if (typeof openLocationByMapPin === 'function') {
+                        openLocationByMapPin(districtObj.id, ic.label);
+                    } else {
+                        selectDistrict(districtObj.id, false);
+                    }
+                };
                 g.addEventListener('click', (e) => {
                     e.stopPropagation();
                     if (state.mapDragMoved) return;
-                    selectDistrict(districtObj.id, false);
+                    triggerPinModal();
+                });
+                g.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        triggerPinModal();
+                    }
                 });
                 g.addEventListener('mouseenter', (e) => showIconTooltip(ic, districtObj, e));
                 g.addEventListener('mousemove', (e) => moveTooltip(e));
@@ -11823,6 +11865,9 @@
                 renderCodex();
                 const modal = document.getElementById('folioModal');
                 if (modal && !modal.classList.contains('hidden')) renderFolioContent();
+                if (typeof window !== 'undefined' && window.refreshLocationModalForDmMode) {
+                    window.refreshLocationModalForDmMode();
+                }
             }
         }
 
@@ -11841,24 +11886,59 @@
         const LOCATION_INDEX = [];
         function buildLocationIndex() {
             LOCATION_INDEX.length = 0;
+            const CANON = typeof window !== 'undefined' ? window.SHARN_LOCATIONS_CANON : null;
+            const seenKeys = new Set();
             DISTRICTS.forEach(d => {
                 const scot = SCOT_DETAILS[d.id];
                 const venues = getVisibleVenues(d.id, scot);
-                if (!venues.length) return;
                 venues.forEach((v, idx) => {
+                    const rec = CANON && CANON.resolveVenue ? CANON.resolveVenue(d.id, v.name) : null;
+                    if (rec && rec.dmOnly && !state.dmMode) return;
+                    const canonKey = rec ? (rec.key || rec.slug) : `${d.id}::${v.name}`;
+                    if (seenKeys.has(canonKey)) return;
+                    seenKeys.add(canonKey);
                     LOCATION_INDEX.push({
                         id: `${d.id}::${idx}`,
-                        name: v.name,
+                        key: canonKey,
+                        tier: rec && rec.tier === 'major' ? 'major' : 'minor',
+                        name: (!state.dmMode && rec && rec.publicName) ? rec.publicName : v.name,
                         role: v.role,
                         detail: v.detail,
                         districtId: d.id,
                         districtName: d.name,
                         region: d.region,
                         ward: d.ward,
-                        page: state.dmMode && scot ? scot.page : '',
-                        category: classifyLocationCategory(v, d)
+                        page: ((!state.dmMode && rec && rec.publicScotRef) ? rec.publicScotRef.shortLabel : (rec && rec.scotRef && rec.scotRef.shortLabel)) || (state.dmMode && scot ? scot.page : ''),
+                        category: (rec && rec.category) || classifyLocationCategory(v, d)
                     });
                 });
+                if (CANON) {
+                    const allStandalone = [
+                        ...Object.values(CANON.majorLocations || {}),
+                        ...Object.values(CANON.minorLocations || {})
+                    ];
+                    allStandalone.forEach(rec => {
+                        if (rec.districtId !== d.id || !rec.standalone) return;
+                        if (rec.dmOnly && !state.dmMode) return;
+                        const canonKey = rec.key || rec.slug;
+                        if (seenKeys.has(canonKey)) return;
+                        seenKeys.add(canonKey);
+                        LOCATION_INDEX.push({
+                            id: canonKey,
+                            key: canonKey,
+                            tier: rec.tier === 'major' ? 'major' : 'minor',
+                            name: (!state.dmMode && rec.publicName) ? rec.publicName : rec.name,
+                            role: rec.subtitle || rec.category,
+                            detail: rec.summary || '',
+                            districtId: d.id,
+                            districtName: d.name,
+                            region: d.region,
+                            ward: d.ward,
+                            page: (rec.scotRef && rec.scotRef.shortLabel) || '',
+                            category: rec.category || 'Landmarks & Culture'
+                        });
+                    });
+                }
             });
         }
 
@@ -12533,6 +12613,7 @@
             elevationOverlay: 'strata',
             folio: { regions: [], districts: [], factions: [], npcs: [] },
             folioVolume: 'custom',
+            activeLocationKey: null,
             // Metro Viewport Pan & Zoom
             metroZoom: 1,
             metroPanX: 0,
@@ -12788,13 +12869,21 @@
             window.addEventListener('keydown', (e) => {
                 const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
                 if (e.key === '/' && tag !== 'input' && tag !== 'textarea' && tag !== 'select') {
+                    const locModal = document.getElementById('locationModal');
+                    const folioModal = document.getElementById('folioModal');
+                    if ((locModal && !locModal.classList.contains('hidden')) || (folioModal && !folioModal.classList.contains('hidden'))) {
+                        return;
+                    }
                     e.preventDefault();
                     const inp = document.getElementById('searchInput');
                     if (inp) inp.focus();
                 } else if (e.key === 'Escape') {
                     hideSearchQuickJump();
+                    const locModal = document.getElementById('locationModal');
                     const modal = document.getElementById('folioModal');
-                    if (modal && !modal.classList.contains('hidden')) {
+                    if (locModal && !locModal.classList.contains('hidden') && typeof closeLocationModal === 'function') {
+                        closeLocationModal();
+                    } else if (modal && !modal.classList.contains('hidden')) {
                         closeFolioModal();
                     } else if (state.searchQuery) {
                         clearSearch();
@@ -12846,11 +12935,12 @@
             const venues = getVisibleVenues(d.id, scot);
             const towers = getVisibleNamedTowers(scot);
             const venuesText = venues.map(v => `${v.name} ${v.detail}`).join(' ');
+            const standaloneText = LOCATION_INDEX.filter(l => l.districtId === d.id).map(l => `${l.name} ${l.role} ${l.detail}`).join(' ');
             const towersText = towers.join(' ');
             const npcsText = getDistrictNpcs(d.id).map(n => `${n.name} ${n.title} ${n.statline} ${n.location} ${n.summary}`).join(' ');
             const facsText = getDistrictFactions(d.id).map(f => `${f.name} ${f.category} ${f.summary}`).join(' ');
             const blurbText = getPublicDistrictBlurb(pub);
-            const hay = `${pub.name} ${pub.region} ${pub.ward} ${pub.type} ${pub.desc} ${blurbText} ${(pub.landmarks || []).join(' ')} ${venuesText} ${towersText} ${npcsText} ${facsText}`.toLowerCase();
+            const hay = `${pub.name} ${pub.region} ${pub.ward} ${pub.type} ${pub.desc} ${blurbText} ${(pub.landmarks || []).join(' ')} ${venuesText} ${standaloneText} ${towersText} ${npcsText} ${facsText}`.toLowerCase();
             return hay.includes(q);
         }
 
@@ -14500,6 +14590,12 @@
                 cogs:   'Subterranean Cogs & Depths'
             };
 
+            const CANON = typeof window !== 'undefined' ? window.SHARN_LOCATIONS_CANON : null;
+            const distCit = (CANON && CANON.districtCitations && CANON.districtCitations[d.id]) || null;
+            const districtLocItems = typeof getDistrictCanonicalLocations === 'function'
+                ? getDistrictCanonicalLocations(d.id)
+                : [];
+
             // Full SCoT Building Census & Named Venues HTML
             const scotHtml = scot ? `
                 <!-- First Impression (Editorial Pull Quote) -->
@@ -14514,34 +14610,54 @@
                 <!-- Named Towers / Vertical Shafts -->
                 ${visTowers.length ? `
                     <div class="space-y-1.5">
-                        <h3 class="atlas-eyebrow ink-accent">Named Towers &amp; Shafts</h3>
+                        <div class="flex items-center justify-between gap-2">
+                            <h3 class="atlas-eyebrow ink-accent">Named Towers &amp; Shafts</h3>
+                            ${distCit ? `<span class="loc-scot-pill" data-scot-ref="${escapeHtml(distCit.shortLabel)}" title="${escapeHtml(distCit.label)}">${escapeHtml(distCit.shortLabel)}</span>` : ''}
+                        </div>
                         <div class="flex flex-wrap gap-1.5">
-                            ${visTowers.map(t => `<span class="atlas-badge tone-info px-2 py-1 text-[11px] rounded-md">&#9650; ${t}</span>`).join('')}
+                            ${visTowers.map(t => typeof renderTowerPill === 'function'
+                                ? renderTowerPill(d.id, t)
+                                : `<span class="atlas-badge tone-info px-2 py-1 text-[11px] rounded-md">&#9650; ${escapeHtml(t)}</span>`
+                            ).join('')}
                         </div>
                     </div>
                 ` : ''}
 
                 <!-- Building & Business Census -->
                 <div class="space-y-1.5">
-                    <h3 class="atlas-eyebrow ink-accent">Notable Buildings &amp; Services</h3>
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="atlas-eyebrow ink-accent">Notable Buildings &amp; Services</h3>
+                        <span class="text-[10px] ink-muted">Click to inspect</span>
+                    </div>
                     <div class="atlas-well flex flex-wrap gap-1.5 p-2.5">
-                        ${visBuildings.map(b => `<span class="atlas-card px-2 py-0.5 rounded text-[10.5px] ink-secondary">${b}</span>`).join('')}
+                        ${visBuildings.map(b => typeof renderBuildingChip === 'function'
+                            ? renderBuildingChip(d.id, b)
+                            : `<span class="atlas-card px-2 py-0.5 rounded text-[10.5px] ink-secondary">${escapeHtml(b)}</span>`
+                        ).join('')}
                     </div>
                 </div>
 
                 <!-- Detailed Named Venues & Local NPCs -->
                 <div class="space-y-2">
-                    <h3 class="atlas-eyebrow ink-accent">Notable Locations, Venues &amp; Locals</h3>
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="atlas-eyebrow ink-accent">Notable Locations, Venues &amp; Locals</h3>
+                        ${distCit ? `<span class="loc-scot-pill" data-scot-ref="${escapeHtml(distCit.shortLabel)}" title="${escapeHtml(distCit.label)}">${escapeHtml(distCit.shortLabel)}</span>` : ''}
+                    </div>
                     <div class="space-y-2">
-                        ${visVenues.map(v => `
-                            <div class="atlas-card atlas-card-interactive p-3 space-y-1">
-                                <div class="flex items-start justify-between gap-2">
-                                    <div class="font-semibold text-xs ink-primary">${v.name}</div>
-                                    <span class="atlas-badge tone-accent text-[9.5px] uppercase shrink-0">${v.role}</span>
-                                </div>
-                                <p class="text-[11px] ink-secondary leading-relaxed">${v.detail}</p>
-                            </div>
-                        `).join('')}
+                        ${districtLocItems.length
+                            ? districtLocItems.map(item => renderLocationItemCard(item, { districtId: d.id, showDistrict: false })).join('')
+                            : visVenues.map(v => typeof renderLocationItemCard === 'function'
+                                ? renderLocationItemCard(v, { districtId: d.id, showDistrict: false })
+                                : `
+                                    <div class="atlas-card atlas-card-interactive p-3 space-y-1">
+                                        <div class="flex items-start justify-between gap-2">
+                                            <div class="font-semibold text-xs ink-primary">${escapeHtml(v.name)}</div>
+                                            <span class="atlas-badge tone-accent text-[9.5px] uppercase shrink-0">${escapeHtml(v.role)}</span>
+                                        </div>
+                                        <p class="text-[11px] ink-secondary leading-relaxed">${escapeHtml(v.detail)}</p>
+                                    </div>
+                                `
+                            ).join('')}
                     </div>
                 </div>
 
@@ -15289,29 +15405,11 @@
                     ${topBar}
                     ${locSubBar}
                     <div class="text-[10.5px] ink-muted px-0.5">What brings you to Sharn? Everyday city services, civic permits &amp; typical prices.</div>
-                    <div class="space-y-2">
-                        ${matchedNeeds.map(n => `
-                            <div class="atlas-card p-3 space-y-2">
-                                <div>
-                                    <div class="atlas-eyebrow ink-info">${n.tag}</div>
-                                    <h4 class="atlas-title font-bold text-sm ink-primary mt-0.5">${n.title}</h4>
-                                </div>
-                                <p class="text-[11px] ink-secondary leading-relaxed">${n.summary}</p>
-                                <div class="atlas-well divide-y divide-[var(--border-subtle)]">
-                                    ${n.prices.map(([item, cost]) => `
-                                        <div class="px-2.5 py-1.5 flex items-center justify-between gap-2 text-[10.5px]">
-                                            <span class="ink-secondary">${item}</span>
-                                            <span class="atlas-mono font-semibold ink-accent shrink-0 text-right">${cost}</span>
-                                        </div>
-                                    `).join('')}
-                                </div>
-                                <div class="flex flex-wrap gap-1 pt-0.5">
-                                    ${n.districtIds.map(id => DISTRICT_BY_ID[id]).filter(Boolean).map(d => `
-                                        <button onclick="selectDistrict('${d.id}', true)" class="atlas-chip px-2 py-0.5 text-[10px] ink-accent font-medium">${d.name}</button>
-                                    `).join('')}
-                                </div>
-                            </div>
-                        `).join('') || '<div class="p-4 text-center text-xs ink-muted">No services match your search.</div>'}
+                    <div class="space-y-2.5">
+                        ${matchedNeeds.map(n => typeof renderVisitorNeedCard === 'function'
+                            ? renderVisitorNeedCard(n)
+                            : ''
+                        ).join('') || '<div class="p-4 text-center text-xs ink-muted">No services match your search.</div>'}
                     </div>
                 `;
                 return;
@@ -15383,34 +15481,21 @@
                 } px-2 py-0.5 text-[9.5px]">${p.label}</button>
             `).join('');
 
-            const locsHtml = filteredLocs.map(l => {
-                const regMeta = REGION_META[l.region];
-                const d = DISTRICT_BY_ID[l.districtId];
-                return `
-                    <div class="atlas-card atlas-card-interactive p-3 space-y-1">
-                        <div class="flex items-start justify-between gap-2">
-                            <div class="font-semibold text-xs ink-primary leading-snug">${l.name}</div>
-                            <span class="atlas-badge tone-info text-[9px] uppercase shrink-0">${l.category}</span>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-1.5 text-[10.5px]">
-                            <button onclick="selectDistrict('${l.districtId}', true)" class="inline-flex items-center gap-1 ink-accent hover:underline font-semibold">
-                                <span class="w-2 h-2 rounded-full" style="background:${regMeta ? regMeta.color : '#78736a'}"></span>
-                                <span>${l.districtName}</span>
-                            </button>
-                            ${d ? `<span class="ink-muted">&middot; ${d.social}</span>` : ''}
-                            <span class="ink-muted">&middot; ${l.role}</span>
-                        </div>
-                        <p class="text-[11px] ink-secondary leading-relaxed">${l.detail}</p>
-                    </div>
-                `;
-            }).join('');
+            const sortedFilteredLocs = [
+                ...filteredLocs.filter(l => l.tier === 'major'),
+                ...filteredLocs.filter(l => l.tier !== 'major')
+            ];
+            const locsHtml = sortedFilteredLocs.map(l => typeof renderLocationItemCard === 'function'
+                ? renderLocationItemCard(l, { districtId: l.districtId, showDistrict: true })
+                : ''
+            ).join('');
 
             panel.innerHTML = `
                 ${topBar}
                 ${locSubBar}
                 <div class="flex flex-wrap gap-1 pt-0.5">${pillsHtml}</div>
                 <div class="flex flex-wrap gap-1">${pursePills}</div>
-                <div class="space-y-1.5">
+                <div class="space-y-2">
                     ${locsHtml || '<div class="p-4 text-center text-xs ink-muted">No locations match your filters.</div>'}
                 </div>
             `;
@@ -15544,6 +15629,10 @@
                     switchDrawerTab('codex');
                     if (window.innerWidth < 1024 && !state.drawerOpen) toggleDrawer(true);
                 }
+            } else if (kind === 'location') {
+                if (typeof openLocationModal === 'function') {
+                    openLocationModal(id, { selectDistrict: true, jumpStratum: true });
+                }
             } else if (kind === 'holiday') {
                 setActiveHoliday(id, true);
             }
@@ -15574,8 +15663,11 @@
             const facs = getVisibleFactions().filter(f => `${f.name} ${f.category}`.toLowerCase().includes(q)).slice(0, 4);
             if (facs.length) groups.push({ title: 'Powers & Guilds', items: facs.map(f => ({ kind: 'faction', id: f.id, name: f.name, sub: f.category })) });
 
-            const locs = LOCATION_INDEX.filter(l => `${l.name} ${l.role} ${l.districtName}`.toLowerCase().includes(q)).slice(0, 4);
-            if (locs.length) groups.push({ title: 'Venues & Landmarks', items: locs.map(l => ({ kind: 'district', id: l.districtId, name: l.name, sub: l.districtName })) });
+            const locs = LOCATION_INDEX
+                .filter(l => `${l.name} ${l.role} ${l.category} ${l.districtName}`.toLowerCase().includes(q))
+                .sort((a, b) => (a.tier === 'major' ? 0 : 1) - (b.tier === 'major' ? 0 : 1))
+                .slice(0, 5);
+            if (locs.length) groups.push({ title: 'Venues & Landmarks', items: locs.map(l => ({ kind: 'location', id: l.key, name: l.name, sub: l.districtName, loc: l })) });
 
             const hols = CALENDAR_EVENTS.filter(h => `${h.name} ${h.date}`.toLowerCase().includes(q)).slice(0, 3);
             if (hols.length) groups.push({ title: 'Living Calendar', items: hols.map(h => ({ kind: 'holiday', id: h.id, name: h.name, sub: h.date })) });
@@ -15588,12 +15680,13 @@
             pop.innerHTML = groups.map(g => `
                 <div class="pt-1 first:pt-0">
                     <div class="atlas-eyebrow px-2 py-0.5 ink-accent">${g.title}</div>
-                    ${g.items.map(it => `
-                        <button onclick="jumpSearchItem('${it.kind}', '${it.id}')" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-[var(--bg-subtle)] transition-colors flex items-center justify-between gap-2">
-                            <span class="text-[11.5px] font-medium ink-primary truncate">${it.name}</span>
-                            <span class="text-[10px] ink-muted truncate max-w-[140px] shrink-0">${it.sub}</span>
-                        </button>
-                    `).join('')}
+                    ${g.items.map(it => (it.kind === 'location' && typeof renderSearchLocationRow === 'function')
+                        ? renderSearchLocationRow(it.loc)
+                        : `<button type="button" onclick="jumpSearchItem('${it.kind}', '${it.id}')" class="w-full text-left px-2.5 py-1.5 rounded hover:bg-[var(--bg-subtle)] transition-colors flex items-center justify-between gap-2">
+                            <span class="text-[11.5px] font-medium ink-primary truncate">${escapeHtml(it.name)}</span>
+                            <span class="text-[10px] ink-muted truncate max-w-[140px] shrink-0">${escapeHtml(it.sub)}</span>
+                        </button>`
+                    ).join('')}
                 </div>
             `).join('');
             pop.classList.remove('hidden');
@@ -15637,13 +15730,26 @@
             const imeta = ICON_TYPES[ic.type] || ICON_TYPES.market;
             const meta = REGION_META[d.region];
             const icLabel = getVisibleMapIconLabel(ic.label);
+            const CANON = typeof window !== 'undefined' ? window.SHARN_LOCATIONS_CANON : null;
+            const targets = (CANON && CANON.resolvePinTargets)
+                ? CANON.resolvePinTargets(d.id, ic.label, state.dmMode)
+                : [];
+            let cueHtml = '';
+            if (targets.length === 1) {
+                const rec = CANON.resolveLocation(targets[0]);
+                const shortRef = (rec && rec.scotRef && rec.scotRef.shortLabel) || '';
+                cueHtml = `<div class="loc-tooltip-cue"><span>Click to open dossier</span>${shortRef ? `<span>${escapeHtml(shortRef)}</span>` : ''}</div>`;
+            } else if (targets.length >= 2) {
+                cueHtml = `<div class="loc-tooltip-cue"><span>Click to inspect ${targets.length} locations &rarr;</span></div>`;
+            }
             tip.innerHTML = `
                 <div class="flex items-center gap-1.5 mb-0.5">
                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${imeta.color}"></span>
-                    <strong class="ink-primary text-xs">${icLabel}</strong>
+                    <strong class="ink-primary text-xs">${escapeHtml(icLabel)}</strong>
                 </div>
-                <div class="text-[10.5px] ink-accent font-semibold">${imeta.label}</div>
-                <div class="text-[10px] ink-muted mt-0.5">${d.name} (${meta.code}) &middot; ${d.ward}</div>
+                <div class="text-[10.5px] ink-accent font-semibold">${escapeHtml(imeta.label)}</div>
+                <div class="text-[10px] ink-muted mt-0.5">${escapeHtml(d.name)} (${meta.code}) &middot; ${escapeHtml(d.ward)}</div>
+                ${cueHtml}
             `;
             tip.classList.remove('hidden');
             moveTooltip(e);
@@ -17565,10 +17671,14 @@
                         openFolioModal();
                     }
                 }
+                if (typeof handleInitialLocationDeepLink === 'function') {
+                    handleInitialLocationDeepLink(params);
+                }
             } catch (err) {
                 console.error('Atlas of Sharn startup error:', err);
             }
         };
     </script>
+    <script src="js/location-modals.js"></script>
 </body>
 </html>

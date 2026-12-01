@@ -1,0 +1,1290 @@
+/* ============================================================================
+   ATLAS OF SHARN — LOCATION ITEMS, TAXONOMY & MODAL SYSTEM
+   Editorial Brass-and-Alabaster Architectural Gazetteer Stylesheet
+
+   Built strictly on existing design tokens from index.html (:root Alabaster
+   Paper & html.dark-atlas Night Graphite) plus scoped --loc-* tokens.
+   Zero !important overrides so Tailwind responsive utilities stay intact.
+   ============================================================================ */
+
+:root {
+    /* Scoped Architectural Surface & Elevation Tokens (Alabaster Paper) */
+    --loc-major-bg: linear-gradient(180deg, #fffdf9 0%, #ffffff 100%);
+    --loc-major-hover-bg: #fffcf5;
+    --loc-major-border: rgba(154, 103, 31, 0.30);
+    --loc-major-border-hover: rgba(154, 103, 31, 0.58);
+    --loc-major-shadow: 0 2px 6px rgba(24, 21, 16, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --loc-major-shadow-hover: 0 8px 22px rgba(24, 21, 16, 0.10), 0 1px 3px rgba(154, 103, 31, 0.12);
+
+    --loc-minor-shadow-hover: 0 4px 12px rgba(24, 21, 16, 0.07);
+    --loc-modal-shadow: 0 24px 60px rgba(18, 16, 12, 0.24), 0 4px 16px rgba(18, 16, 12, 0.10);
+    --loc-sheet-rule: rgba(24, 23, 20, 0.11);
+    --loc-masthead-bg: #faf8f2;
+    --loc-rail-bg: #f9f7f2;
+    --loc-scot-bg: rgba(24, 23, 20, 0.045);
+    --loc-scot-border: rgba(24, 23, 20, 0.13);
+    --loc-scot-ink: #5a554c;
+    --loc-wing-bg: #fbfaf6;
+    --loc-ledger-zebra: rgba(24, 23, 20, 0.025);
+    --loc-handle-bg: rgba(24, 23, 20, 0.22);
+    --loc-focus-ring: 0 0 0 2px var(--bg-surface), 0 0 0 4px var(--accent);
+
+    /* Default Category Pigment (Brass / Landmark fallback) */
+    --loc-cat: #9a671f;
+    --loc-cat-ink: #7a4f13;
+    --loc-cat-bg: rgba(154, 103, 31, 0.10);
+    --loc-cat-border: rgba(154, 103, 31, 0.28);
+
+    /* Semantic Category Palette (WCAG AA >= 4.5:1 on white) */
+    --loc-cat-tavern: #c26d0a;
+    --loc-cat-tavern-ink: #92400e;
+    --loc-cat-tavern-bg: rgba(217, 119, 6, 0.10);
+    --loc-cat-tavern-border: rgba(217, 119, 6, 0.28);
+
+    --loc-cat-magic: #6d28d9;
+    --loc-cat-magic-ink: #5b21b6;
+    --loc-cat-magic-bg: rgba(124, 58, 237, 0.09);
+    --loc-cat-magic-border: rgba(124, 58, 237, 0.26);
+
+    --loc-cat-temple: #a16207;
+    --loc-cat-temple-ink: #854d0e;
+    --loc-cat-temple-bg: rgba(184, 130, 11, 0.11);
+    --loc-cat-temple-border: rgba(184, 130, 11, 0.30);
+
+    --loc-cat-market: #047857;
+    --loc-cat-market-ink: #065f46;
+    --loc-cat-market-bg: rgba(5, 150, 105, 0.09);
+    --loc-cat-market-border: rgba(5, 150, 105, 0.26);
+
+    --loc-cat-guild: #8f5c1a;
+    --loc-cat-guild-ink: #724610;
+    --loc-cat-guild-bg: rgba(154, 103, 31, 0.11);
+    --loc-cat-guild-border: rgba(154, 103, 31, 0.30);
+
+    --loc-cat-watch: #0369a1;
+    --loc-cat-watch-ink: #075985;
+    --loc-cat-watch-bg: rgba(2, 132, 199, 0.09);
+    --loc-cat-watch-border: rgba(2, 132, 199, 0.26);
+
+    --loc-cat-transit: #0e7490;
+    --loc-cat-transit-ink: #155e75;
+    --loc-cat-transit-bg: rgba(8, 145, 178, 0.09);
+    --loc-cat-transit-border: rgba(8, 145, 178, 0.26);
+
+    --loc-cat-underworld: #b91c1c;
+    --loc-cat-underworld-ink: #991b1b;
+    --loc-cat-underworld-bg: rgba(200, 30, 58, 0.09);
+    --loc-cat-underworld-border: rgba(200, 30, 58, 0.26);
+
+    --loc-cat-landmark: #57534e;
+    --loc-cat-landmark-ink: #44403c;
+    --loc-cat-landmark-bg: rgba(87, 83, 78, 0.10);
+    --loc-cat-landmark-border: rgba(87, 83, 78, 0.26);
+}
+
+html.dark-atlas {
+    /* Scoped Architectural Surface & Elevation Tokens (Night Graphite) */
+    --loc-major-bg: linear-gradient(180deg, #212026 0%, #1c1c21 100%);
+    --loc-major-hover-bg: #24232a;
+    --loc-major-border: rgba(209, 164, 92, 0.32);
+    --loc-major-border-hover: rgba(226, 188, 124, 0.60);
+    --loc-major-shadow: 0 2px 8px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+    --loc-major-shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(209, 164, 92, 0.16);
+
+    --loc-minor-shadow-hover: 0 6px 18px rgba(0, 0, 0, 0.38);
+    --loc-modal-shadow: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(245, 242, 235, 0.08);
+    --loc-sheet-rule: rgba(245, 242, 235, 0.10);
+    --loc-masthead-bg: #18181d;
+    --loc-rail-bg: #17171c;
+    --loc-scot-bg: rgba(245, 242, 235, 0.06);
+    --loc-scot-border: rgba(245, 242, 235, 0.14);
+    --loc-scot-ink: #aba69c;
+    --loc-wing-bg: #202026;
+    --loc-ledger-zebra: rgba(245, 242, 235, 0.03);
+    --loc-handle-bg: rgba(245, 242, 235, 0.24);
+
+    /* Default Category Pigment (Burnished Gold) */
+    --loc-cat: #d1a45c;
+    --loc-cat-ink: #ebd09e;
+    --loc-cat-bg: rgba(209, 164, 92, 0.14);
+    --loc-cat-border: rgba(209, 164, 92, 0.34);
+
+    /* Semantic Category Palette (WCAG AA >= 4.5:1 on #1c1c21) */
+    --loc-cat-tavern: #f59e0b;
+    --loc-cat-tavern-ink: #fcd34d;
+    --loc-cat-tavern-bg: rgba(245, 158, 11, 0.14);
+    --loc-cat-tavern-border: rgba(245, 158, 11, 0.32);
+
+    --loc-cat-magic: #a78bfa;
+    --loc-cat-magic-ink: #c4b5fd;
+    --loc-cat-magic-bg: rgba(167, 139, 250, 0.14);
+    --loc-cat-magic-border: rgba(167, 139, 250, 0.32);
+
+    --loc-cat-temple: #eab308;
+    --loc-cat-temple-ink: #fde047;
+    --loc-cat-temple-bg: rgba(234, 179, 8, 0.14);
+    --loc-cat-temple-border: rgba(234, 179, 8, 0.32);
+
+    --loc-cat-market: #34d399;
+    --loc-cat-market-ink: #6ee7b7;
+    --loc-cat-market-bg: rgba(52, 211, 153, 0.13);
+    --loc-cat-market-border: rgba(52, 211, 153, 0.30);
+
+    --loc-cat-guild: #d1a45c;
+    --loc-cat-guild-ink: #ebd09e;
+    --loc-cat-guild-bg: rgba(209, 164, 92, 0.14);
+    --loc-cat-guild-border: rgba(209, 164, 92, 0.34);
+
+    --loc-cat-watch: #38bdf8;
+    --loc-cat-watch-ink: #7dd3fc;
+    --loc-cat-watch-bg: rgba(56, 189, 248, 0.13);
+    --loc-cat-watch-border: rgba(56, 189, 248, 0.30);
+
+    --loc-cat-transit: #22d3ee;
+    --loc-cat-transit-ink: #67e8f9;
+    --loc-cat-transit-bg: rgba(34, 211, 238, 0.13);
+    --loc-cat-transit-border: rgba(34, 211, 238, 0.30);
+
+    --loc-cat-underworld: #fb7185;
+    --loc-cat-underworld-ink: #fda4af;
+    --loc-cat-underworld-bg: rgba(251, 113, 133, 0.14);
+    --loc-cat-underworld-border: rgba(251, 113, 133, 0.32);
+
+    --loc-cat-landmark: #a8a29e;
+    --loc-cat-landmark-ink: #d6d3d1;
+    --loc-cat-landmark-bg: rgba(168, 162, 158, 0.14);
+    --loc-cat-landmark-border: rgba(168, 162, 158, 0.30);
+}
+
+/* Category Attribute Cascade — bind any card, medallion, badge, or modal via data-loc-cat */
+[data-loc-cat="tavern"]     { --loc-cat: var(--loc-cat-tavern);     --loc-cat-ink: var(--loc-cat-tavern-ink);     --loc-cat-bg: var(--loc-cat-tavern-bg);     --loc-cat-border: var(--loc-cat-tavern-border); }
+[data-loc-cat="magic"]      { --loc-cat: var(--loc-cat-magic);      --loc-cat-ink: var(--loc-cat-magic-ink);      --loc-cat-bg: var(--loc-cat-magic-bg);      --loc-cat-border: var(--loc-cat-magic-border); }
+[data-loc-cat="temple"]     { --loc-cat: var(--loc-cat-temple);     --loc-cat-ink: var(--loc-cat-temple-ink);     --loc-cat-bg: var(--loc-cat-temple-bg);     --loc-cat-border: var(--loc-cat-temple-border); }
+[data-loc-cat="market"]     { --loc-cat: var(--loc-cat-market);     --loc-cat-ink: var(--loc-cat-market-ink);     --loc-cat-bg: var(--loc-cat-market-bg);     --loc-cat-border: var(--loc-cat-market-border); }
+[data-loc-cat="guild"]      { --loc-cat: var(--loc-cat-guild);      --loc-cat-ink: var(--loc-cat-guild-ink);      --loc-cat-bg: var(--loc-cat-guild-bg);      --loc-cat-border: var(--loc-cat-guild-border); }
+[data-loc-cat="watch"]      { --loc-cat: var(--loc-cat-watch);      --loc-cat-ink: var(--loc-cat-watch-ink);      --loc-cat-bg: var(--loc-cat-watch-bg);      --loc-cat-border: var(--loc-cat-watch-border); }
+[data-loc-cat="transit"]    { --loc-cat: var(--loc-cat-transit);    --loc-cat-ink: var(--loc-cat-transit-ink);    --loc-cat-bg: var(--loc-cat-transit-bg);    --loc-cat-border: var(--loc-cat-transit-border); }
+[data-loc-cat="underworld"] { --loc-cat: var(--loc-cat-underworld); --loc-cat-ink: var(--loc-cat-underworld-ink); --loc-cat-bg: var(--loc-cat-underworld-bg); --loc-cat-border: var(--loc-cat-underworld-border); }
+[data-loc-cat="landmark"]   { --loc-cat: var(--loc-cat-landmark);   --loc-cat-ink: var(--loc-cat-landmark-ink);   --loc-cat-bg: var(--loc-cat-landmark-bg);   --loc-cat-border: var(--loc-cat-landmark-border); }
+
+/* ============================================================================
+   1. SHARED EDITORIAL MICRO-ELEMENTS (MEDALLIONS, SCOT PILLS, CATEGORY TAGS)
+   ============================================================================ */
+
+.loc-medallion {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
+    flex-shrink: 0;
+    background-color: var(--loc-cat-bg);
+    border: 1px solid var(--loc-cat-border);
+    color: var(--loc-cat-ink);
+    transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), border-color 160ms ease;
+}
+
+.loc-medallion svg {
+    width: 15px;
+    height: 15px;
+    display: block;
+}
+
+.loc-medallion-lg {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+}
+
+.loc-medallion-lg svg {
+    width: 19px;
+    height: 19px;
+}
+
+.loc-medallion-crest {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent-ink);
+    box-shadow: inset 0 0 0 2px var(--bg-surface), inset 0 0 0 3px var(--accent-border);
+}
+
+.loc-medallion-crest svg {
+    width: 21px;
+    height: 21px;
+}
+
+.loc-cat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    background-color: var(--loc-cat-bg);
+    border: 1px solid var(--loc-cat-border);
+    color: var(--loc-cat-ink);
+    white-space: nowrap;
+}
+
+.loc-tier-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: 9999px;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.loc-tier-pill-major {
+    background-color: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    color: var(--accent-ink);
+}
+
+.loc-tier-pill-minor {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    color: var(--ink-muted);
+}
+
+.loc-scot-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 1.5px 6px;
+    border-radius: 4px;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 9.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    background-color: var(--loc-scot-bg);
+    border: 1px solid var(--loc-scot-border);
+    color: var(--loc-scot-ink);
+    white-space: nowrap;
+    line-height: 1.35;
+}
+
+.loc-scot-pill svg {
+    width: 10px;
+    height: 10px;
+    opacity: 0.78;
+    flex-shrink: 0;
+}
+
+.loc-chevron {
+    display: inline-flex;
+    align-items: center;
+    color: var(--ink-muted);
+    transition: transform 160ms cubic-bezier(0.2, 0, 0, 1), color 160ms ease;
+    flex-shrink: 0;
+}
+
+/* ============================================================================
+   2. UNIFIED ATLAS ITEM CARDS (MAJOR LANDMARKS VS. MINOR VENUES)
+   Uses stretched-link trigger (.loc-item-trigger::after) so nested links
+   (e.g., District chip in Codex) remain valid, independent interactive buttons.
+   ============================================================================ */
+
+.loc-item-card {
+    position: relative;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 9px;
+    box-shadow: var(--shadow-sm);
+    transition: border-color 160ms cubic-bezier(0.2, 0, 0, 1),
+                box-shadow 180ms cubic-bezier(0.2, 0, 0, 1),
+                transform 160ms cubic-bezier(0.2, 0, 0, 1),
+                background-color 160ms ease;
+}
+
+.loc-item-trigger {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.loc-item-trigger::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: 1;
+}
+
+.loc-item-trigger:focus-visible {
+    outline: none;
+}
+
+.loc-item-card:has(.loc-item-trigger:focus-visible) {
+    box-shadow: var(--loc-focus-ring);
+    border-color: var(--accent);
+}
+
+/* Any secondary link/chip inside a card rises above the stretched trigger */
+.loc-item-nested-action {
+    position: relative;
+    z-index: 2;
+}
+
+/* ----- 2A. Minor Venue Card (Compact Tactile Gazetteer Plate) ----- */
+.loc-item-minor {
+    padding: 11px 12px;
+    border-left: 2.5px solid var(--loc-cat);
+}
+
+.loc-item-minor:hover {
+    border-color: var(--border-strong);
+    border-left-color: var(--loc-cat);
+    box-shadow: var(--loc-minor-shadow-hover);
+    transform: translateY(-1px);
+}
+
+.loc-item-minor:hover .loc-chevron {
+    color: var(--loc-cat-ink);
+    transform: translateX(2px);
+}
+
+.loc-item-minor:hover .loc-item-name {
+    color: var(--accent-ink);
+}
+
+/* ----- 2B. Major Landmark / Institution Card (Architectural Plate) ----- */
+.loc-item-major {
+    padding: 13px 14px 12px;
+    background: var(--loc-major-bg);
+    border: 1px solid var(--loc-major-border);
+    border-left: 3.5px solid var(--loc-quarter-color, var(--accent));
+    box-shadow: var(--loc-major-shadow);
+}
+
+.loc-item-major::before {
+    content: "";
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    bottom: 4px;
+    left: 4px;
+    border: 1px solid var(--accent-soft);
+    border-radius: 6px;
+    pointer-events: none;
+}
+
+.loc-item-major:hover {
+    background: var(--loc-major-hover-bg);
+    border-color: var(--loc-major-border-hover);
+    border-left-color: var(--loc-quarter-color, var(--accent));
+    box-shadow: var(--loc-major-shadow-hover);
+    transform: translateY(-1.5px);
+}
+
+.loc-item-major:hover .loc-medallion {
+    transform: scale(1.04);
+}
+
+.loc-item-major:hover .loc-dossier-cue {
+    color: var(--accent-hover);
+    gap: 6px;
+}
+
+.loc-item-name {
+    font-weight: 650;
+    color: var(--ink-primary);
+    line-height: 1.28;
+    transition: color 140ms ease;
+}
+
+.loc-item-major .loc-item-name {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+
+.loc-item-minor .loc-item-name {
+    font-size: 12.5px;
+}
+
+.loc-item-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.loc-dossier-cue {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--accent-ink);
+    transition: color 140ms ease, gap 150ms ease;
+    white-space: nowrap;
+}
+
+/* ============================================================================
+   3. NAMED TOWERS, SHAFTS & BUILDING CENSUS INTERACTIVE PILLS
+   ============================================================================ */
+
+.loc-tower-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background-color: var(--info-soft);
+    border: 1px solid var(--info-border);
+    color: var(--info-ink);
+    cursor: pointer;
+    transition: transform 140ms cubic-bezier(0.2, 0, 0, 1),
+                background-color 140ms ease,
+                border-color 140ms ease,
+                box-shadow 140ms ease;
+}
+
+.loc-tower-pill:hover {
+    transform: translateY(-1px);
+    border-color: var(--info-ink);
+    box-shadow: var(--shadow-sm);
+}
+
+.loc-tower-pill:focus-visible {
+    outline: none;
+    box-shadow: var(--loc-focus-ring);
+}
+
+.loc-tower-pill .loc-tower-glyph {
+    font-size: 9px;
+    opacity: 0.85;
+    line-height: 1;
+}
+
+.loc-building-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    border-radius: 5px;
+    font-size: 10.5px;
+    font-weight: 500;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    color: var(--ink-secondary);
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition: transform 130ms cubic-bezier(0.2, 0, 0, 1),
+                border-color 130ms ease,
+                color 130ms ease,
+                background-color 130ms ease;
+}
+
+.loc-building-chip:hover {
+    transform: translateY(-1px);
+    border-color: var(--accent-border);
+    color: var(--ink-primary);
+    background-color: var(--bg-chrome);
+}
+
+.loc-building-chip:focus-visible {
+    outline: none;
+    box-shadow: var(--loc-focus-ring);
+}
+
+.loc-building-chip::before {
+    content: "";
+    width: 4px;
+    height: 4px;
+    border-radius: 1px;
+    background-color: var(--border-strong);
+    flex-shrink: 0;
+    transition: background-color 130ms ease;
+}
+
+.loc-building-chip:hover::before {
+    background-color: var(--accent);
+}
+
+/* ============================================================================
+   4. GOODS, SERVICES & PRICES LEDGER (VISITOR_NEEDS)
+   ============================================================================ */
+
+.loc-needs-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 9px;
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+}
+
+.loc-needs-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 12px 8px;
+}
+
+.loc-price-ledger {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.loc-price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+.loc-price-row + .loc-price-row {
+    border-top: 1px solid var(--border-subtle);
+}
+
+.loc-price-row:nth-child(even) {
+    background-color: var(--loc-ledger-zebra);
+}
+
+.loc-price-label {
+    color: var(--ink-secondary);
+    min-width: 0;
+}
+
+.loc-price-value {
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--accent-ink);
+    text-align: right;
+    flex-shrink: 0;
+}
+
+.loc-scot-inline-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 12px;
+    background-color: var(--bg-chrome);
+    border-top: 1px solid var(--border-subtle);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 9.5px;
+    color: var(--loc-scot-ink);
+}
+
+/* ============================================================================
+   5. MAP PINS & SEARCH QUICK-JUMP AFFORDANCES
+   ============================================================================ */
+
+.loc-map-pin {
+    cursor: pointer;
+    outline: none;
+    transition: opacity 150ms ease;
+}
+
+.loc-map-pin .loc-pin-ring {
+    opacity: 0;
+    transition: opacity 150ms ease, stroke-width 150ms ease;
+}
+
+.loc-map-pin:hover .loc-pin-ring,
+.loc-map-pin:focus-visible .loc-pin-ring {
+    opacity: 0.9;
+}
+
+.loc-tooltip-cue {
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px solid var(--border-subtle);
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-size: 9.5px;
+    color: var(--accent-ink);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.loc-search-row {
+    width: 100%;
+    text-align: left;
+    padding: 6px 9px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transition: background-color 120ms ease;
+    cursor: pointer;
+}
+
+.loc-search-row:hover,
+.loc-search-row:focus-visible {
+    background-color: var(--bg-subtle);
+    outline: none;
+}
+
+.loc-search-row:focus-visible {
+    box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+/* ============================================================================
+   6. UNIFIED LOCATION MODAL SHELL (#locationModal)
+   Supports three variants via data-variant on #locationDialog:
+     - "minor"  : Gazetteer Venue Card (max-w 540px)
+     - "major"  : Institutional Dossier (max-w 840px)
+     - "picker" : Multi-Venue Map Pin Disambiguation Picker (max-w 480px)
+   ============================================================================ */
+
+.loc-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background-color: var(--modal-backdrop);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    padding: 20px 16px;
+    align-items: center;
+    justify-content: center;
+    overscroll-behavior: contain;
+}
+
+.loc-modal-backdrop:not(.hidden) {
+    display: flex;
+    animation: locBackdropIn 170ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+@keyframes locBackdropIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes locDialogIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes locSheetUp {
+    from {
+        opacity: 0;
+        transform: translateY(22px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.loc-modal-dialog {
+    position: relative;
+    width: 100%;
+    max-height: 88vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    box-shadow: var(--loc-modal-shadow);
+    color: var(--ink-primary);
+    user-select: text;
+    animation: locDialogIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.loc-modal-dialog:focus {
+    outline: none;
+}
+
+/* Variant Sizing */
+.loc-modal-minor {
+    max-width: 540px;
+}
+
+.loc-modal-major {
+    max-width: 840px;
+    max-height: 88vh;
+}
+
+.loc-modal-picker {
+    max-width: 480px;
+}
+
+/* Top Architectural Accent Bar */
+.loc-modal-topbar {
+    height: 3px;
+    width: 100%;
+    background-color: var(--loc-cat);
+    flex-shrink: 0;
+}
+
+.loc-modal-major .loc-modal-topbar {
+    height: 4px;
+    background-color: var(--loc-quarter-color, var(--accent));
+}
+
+/* Mobile Sheet Drag Handle Cue (visible only <640px) */
+.loc-sheet-handle {
+    display: none;
+    width: 36px;
+    height: 4px;
+    border-radius: 9999px;
+    background-color: var(--loc-handle-bg);
+    margin: 8px auto 2px;
+    flex-shrink: 0;
+}
+
+/* ----- Sticky Masthead / Header ----- */
+.loc-modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    background-color: var(--loc-masthead-bg);
+    border-bottom: 1px solid var(--loc-sheet-rule);
+    padding: 16px 20px 14px;
+    flex-shrink: 0;
+}
+
+.loc-modal-major .loc-modal-header {
+    padding: 18px 24px 15px;
+    box-shadow: inset 0 -1px 0 var(--accent-soft);
+}
+
+.loc-modal-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-strong);
+    color: var(--ink-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.loc-modal-close:hover {
+    background-color: var(--bg-subtle);
+    color: var(--ink-primary);
+}
+
+.loc-modal-close:focus-visible {
+    outline: none;
+    box-shadow: var(--loc-focus-ring);
+}
+
+.loc-breadcrumb-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ink-muted);
+    margin-top: 8px;
+}
+
+.loc-breadcrumb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 600;
+    color: var(--accent-ink);
+    background: transparent;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+.loc-breadcrumb-btn:hover {
+    text-decoration: underline;
+}
+
+.loc-breadcrumb-btn:focus-visible {
+    outline: none;
+    border-radius: 4px;
+    box-shadow: var(--loc-focus-ring);
+}
+
+.loc-action-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 12px;
+    padding-top: 11px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.loc-back-picker-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-ink);
+    background-color: var(--accent-soft);
+    border: 1px solid var(--accent-border);
+    border-radius: 9999px;
+    padding: 2px 9px;
+    margin-bottom: 8px;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.loc-back-picker-btn:hover {
+    background-color: var(--accent);
+    color: #ffffff;
+}
+
+/* ----- Scrollable Body ----- */
+.loc-modal-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 18px 20px;
+}
+
+.loc-modal-major .loc-modal-body {
+    padding: 0;
+}
+
+/* Major Dossier 2-Column Editorial Grid */
+.loc-major-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.loc-major-main {
+    padding: 20px 24px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.loc-major-rail {
+    padding: 18px 22px 24px;
+    background-color: var(--loc-rail-bg);
+    border-top: 1px solid var(--loc-sheet-rule);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+@media (min-width: 900px) {
+    .loc-major-grid {
+        grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr);
+    }
+
+    .loc-major-rail {
+        border-top: 0;
+        border-left: 1px solid var(--loc-sheet-rule);
+    }
+}
+
+/* ----- Section Headings & Editorial Blocks inside Modals ----- */
+.loc-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.loc-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.loc-atmosphere {
+    border-left: 2.5px solid var(--loc-cat);
+    background-color: var(--bg-subtle);
+    border-radius: 0 8px 8px 0;
+    padding: 10px 13px;
+}
+
+.loc-atmosphere p {
+    font-family: 'Newsreader', Georgia, serif;
+    font-style: italic;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--ink-primary);
+}
+
+.loc-arch-note {
+    background-color: var(--loc-wing-bg);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--accent);
+    border-radius: 7px;
+    padding: 10px 12px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ink-secondary);
+}
+
+/* Wings, Halls & Sub-Locations (Major Modal) */
+.loc-wings-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.loc-wing-card {
+    background-color: var(--loc-wing-bg);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    transition: border-color 140ms ease;
+}
+
+.loc-wing-card:hover {
+    border-color: var(--border-strong);
+}
+
+.loc-wing-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.loc-wing-name {
+    font-family: 'Newsreader', Georgia, serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-primary);
+}
+
+.loc-wing-detail {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+}
+
+/* Quick Facts Architectural Spec Block */
+.loc-facts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.loc-fact-cell {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 7px;
+    padding: 8px 10px;
+}
+
+.loc-fact-val {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--ink-primary);
+    margin-top: 2px;
+    line-height: 1.3;
+}
+
+/* Linked NPC Mini-Card inside Modal */
+.loc-npc-mini {
+    width: 100%;
+    text-align: left;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: 7px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    cursor: pointer;
+    transition: border-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.loc-npc-mini:hover {
+    border-color: var(--accent-border);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-sm);
+}
+
+.loc-npc-mini:focus-visible {
+    outline: none;
+    box-shadow: var(--loc-focus-ring);
+}
+
+/* Access Note Strip above Tariffs */
+.loc-access-note {
+    background-color: var(--info-soft);
+    border: 1px solid var(--info-border);
+    border-radius: 7px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    line-height: 1.45;
+    color: var(--info-ink);
+}
+
+/* Street Talk / Adventure Hooks */
+.loc-hook-item {
+    background-color: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: 7px;
+    padding: 9px 11px;
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink-secondary);
+}
+
+/* DM Canon & Hidden Plots Callout (Belt-and-Suspenders: ALSO omitted from DOM when !dmMode) */
+.loc-dm-callout {
+    background-color: var(--danger-soft);
+    border: 1px solid var(--danger-border);
+    border-left: 3.5px solid var(--danger-ink);
+    border-radius: 8px;
+    padding: 11px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.loc-dm-callout p,
+.loc-dm-callout li {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--ink-primary);
+}
+
+/* ----- Sticky Canonical Source Footer ----- */
+.loc-modal-footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    background-color: var(--loc-masthead-bg);
+    border-top: 1px solid var(--loc-sheet-rule);
+    padding: 10px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.loc-modal-major .loc-modal-footer {
+    padding: 11px 24px;
+}
+
+.loc-scot-ledger {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    font-family: 'IBM Plex Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-size: 10.5px;
+    color: var(--loc-scot-ink);
+}
+
+.loc-scot-ledger-book {
+    font-weight: 600;
+    color: var(--ink-secondary);
+}
+
+/* ============================================================================
+   7. MULTI-VENUE MAP PIN PICKER LIST ITEMS
+   ============================================================================ */
+
+.loc-picker-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.loc-picker-option {
+    width: 100%;
+    text-align: left;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-left: 3px solid var(--loc-cat);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+}
+
+.loc-picker-option:hover,
+.loc-picker-option:focus-visible {
+    border-color: var(--border-strong);
+    border-left-color: var(--loc-cat);
+    background-color: var(--bg-chrome);
+    transform: translateY(-1px);
+    box-shadow: var(--loc-minor-shadow-hover);
+    outline: none;
+}
+
+.loc-picker-option:focus-visible {
+    box-shadow: var(--loc-focus-ring);
+}
+
+.loc-picker-option.is-major {
+    background: var(--loc-major-bg);
+    border-color: var(--loc-major-border);
+    border-left: 3.5px solid var(--loc-quarter-color, var(--accent));
+}
+
+/* ============================================================================
+   8. RESPONSIVE MOBILE SHEET TREATMENT (<640px)
+   Minor & Picker slide up as bottom sheets; Major opens as full editorial sheet
+   ============================================================================ */
+
+@media (max-width: 639px) {
+    .loc-modal-backdrop {
+        padding: 0;
+        align-items: flex-end;
+    }
+
+    .loc-sheet-handle {
+        display: block;
+    }
+
+    .loc-modal-minor,
+    .loc-modal-picker {
+        max-width: 100%;
+        max-height: 88vh;
+        border-radius: 16px 16px 0 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        animation: locSheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .loc-modal-major {
+        max-width: 100%;
+        max-height: 95vh;
+        border-radius: 14px 14px 0 0;
+        border-left: 0;
+        border-right: 0;
+        border-bottom: 0;
+        animation: locSheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .loc-modal-header,
+    .loc-modal-major .loc-modal-header {
+        padding: 12px 16px 12px;
+    }
+
+    .loc-modal-body {
+        padding: 14px 16px;
+    }
+
+    .loc-major-main,
+    .loc-major-rail {
+        padding: 16px;
+    }
+
+    .loc-modal-footer,
+    .loc-modal-major .loc-modal-footer {
+        padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .loc-facts-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* ============================================================================
+   9. ACCESSIBILITY: REDUCED MOTION & PRINT SAFETY
+   ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    .loc-modal-backdrop:not(.hidden),
+    .loc-modal-dialog,
+    .loc-item-card,
+    .loc-medallion,
+    .loc-chevron,
+    .loc-tower-pill,
+    .loc-building-chip,
+    .loc-npc-mini,
+    .loc-picker-option {
+        animation: none;
+        transition: none;
+    }
+}
+
+@media print {
+    /* Hide location modal whenever Folio or standard page prints */
+    html:not(.printing-location) #locationModal {
+        display: none;
+    }
+
+    /* Optional single-location print mode when html.printing-location is active */
+    html.printing-location #folioModal {
+        display: none;
+    }
+
+    html.printing-location #locationModal:not(.hidden) {
+        position: static;
+        display: block;
+        padding: 0;
+        background: #ffffff;
+        backdrop-filter: none;
+    }
+
+    html.printing-location #locationDialog {
+        max-width: 100%;
+        max-height: none;
+        border: none;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    html.printing-location .loc-modal-header,
+    html.printing-location .loc-modal-footer {
+        position: static;
+        background: #ffffff;
+    }
+
+    html.printing-location .loc-modal-close,
+    html.printing-location .loc-action-strip,
+    html.printing-location .loc-back-picker-btn {
+        display: none;
+    }
+}

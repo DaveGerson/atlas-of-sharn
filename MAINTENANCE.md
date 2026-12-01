@@ -2,16 +2,20 @@
 
 ## 1. Repository and File Layout
 
-The Atlas is a single self-contained HTML application (`index.html`) with zero build steps or external bundlers, hosted directly from the `DaveGerson/atlas-of-sharn` repository (`main` branch).
+The Atlas is a zero-build modular static web application hosted directly from the `DaveGerson/atlas-of-sharn` repository (`main` branch) on GitHub Pages.
 
 | Path | Role | Notes |
 | --- | --- | --- |
-| [`index.html`](./index.html) | Canonical source & GitHub Pages entrypoint | Make all HTML, CSS, dataset, and JavaScript edits here. |
-| [`scripts/chrome_audit.mjs`](./scripts/chrome_audit.mjs) | Headless E2E & spoiler audit | Validates inline JS syntax, Player/DM/Mobile views, and Player-Safe leak checks; writes PNGs to `.audit-out/`. |
+| [`index.html`](./index.html) | GitHub Pages entrypoint & core runtime | Core HTML shell (`#viewMap`, `#viewElevation`, `#viewMetro`, `#viewWeb`, `#sideDrawer`, `#folioModal`, `#locationModal`), design tokens, district/faction/NPC datasets, and bootstrap. |
+| [`styles/location-modals.css`](./styles/location-modals.css) | Location UI & Modal stylesheet | Scoped `--loc-*` tokens, category pigments (`tavern`, `magic`, `temple`, `market`, `guild`, `watch`, `transit`, `underworld`, `landmark`), item cards, census pills, price ledgers, and Minor/Major/Picker modal layouts. |
+| [`data/locations-canon.js`](./data/locations-canon.js) | Canonical Locations & SCoT Citations | Exposes `window.SHARN_LOCATIONS_CANON` (`districtCitations`, `visitorNeedCitations`, 36 `majorLocations`, 174 `minorLocations`, `venueKeyIndex`, `mapPinTargets`, `mapPinPublicTargets`, `towerMatches`, and lookup helpers). |
+| [`js/location-modals.js`](./js/location-modals.js) | Modular Location Item & Modal Engine | Inline 16×16 SVG category/tower/building glyphs, item card/pill/ledger/search renderers, Minor/Major/Picker modal rendering, focus trap, cross-navigation, and `?loc=` deep-linking. |
+| [`docs/location-ui-design-spec.md`](./docs/location-ui-design-spec.md) | Location UI & Modal Design Spec | Reference DOM specification, visual taxonomy, accessibility contract, and Player-Safe rules. |
+| [`scripts/chrome_audit.mjs`](./scripts/chrome_audit.mjs) | Headless E2E & spoiler audit | Validates JS syntax, Player/DM/Mobile views, and Player-Safe leak checks; writes PNGs to `.audit-out/`. |
 | [`MAINTENANCE.md`](./MAINTENANCE.md) | Developer reference | Section map, Player-Safe projection rules, update recipes, and deploy workflow. |
 | [`AGENTS.md`](./AGENTS.md) / [`CLAUDE.md`](./CLAUDE.md) | Agent instructions | Concise invariants and validation workflow for coding agents in Orca worktrees. |
 | [`DEPLOY_TO_GOOGLE_SITES.md`](./DEPLOY_TO_GOOGLE_SITES.md) | Google Sites embed reference | Covers URL embed, raw embed snippet, and Apps Script options. |
-| [`apps_script/`](./apps_script/) | Google Apps Script mirror wrapper | Requires manual re-paste of `index.html` into `Index.html` only if hosting via Apps Script instead of GitHub Pages. |
+| [`apps_script/`](./apps_script/) | Google Apps Script mirror wrapper | Optional legacy wrapper if hosting via Apps Script instead of GitHub Pages. |
 
 - **Live Player URL:** `https://davegerson.github.io/atlas-of-sharn/`
 - **Live DM URL:** `https://davegerson.github.io/atlas-of-sharn/?dm=1`
@@ -21,13 +25,13 @@ The Atlas is a single self-contained HTML application (`index.html`) with zero b
 
 ---
 
-## 2. Inside `index.html`
+## 2. Inside `index.html` & Companion Modules
 
-All HTML markup, styles, datasets, and renderers live inside [`index.html`](./index.html) (~17,411 lines). Key sections appear in this order:
+Core shell markup, design tokens, SVG views, and district/faction/NPC datasets live in [`index.html`](./index.html), paired with [`styles/location-modals.css`](./styles/location-modals.css), [`data/locations-canon.js`](./data/locations-canon.js), and [`js/location-modals.js`](./js/location-modals.js). Key sections inside `index.html` appear in this order:
 
 | Section | Symbol / Element | What It Controls |
 | --- | --- | --- |
-| Header, Canvas & Drawer | `<header>`, `#viewMetro`, `#viewMap`, `#viewWeb`, `#viewElevation`, `#sideDrawer`, `#folioModal` | Navigation tabs, search bar, lens/holiday dropdowns, canvas viewports, right sidebar (`District`, `Region`, `Codex`, `All 97`, `Almanac`), and Gazetteer Folio print modal. |
+| Header, Canvas, Drawer & Modals | `<header>`, `#viewMetro`, `#viewMap`, `#viewWeb`, `#viewElevation`, `#sideDrawer`, `#folioModal`, `#locationModal` | Navigation tabs, search bar, lens/holiday dropdowns, canvas viewports, right sidebar (`District`, `Region`, `Codex`, `All 97`, `Almanac`), Gazetteer Folio print modal, and Location Dossier / Picker modal. |
 | **1–1B** | `REGION_META`, `WARD_STATS` | Quarter colors, codes, population counts, social tiers, and ward-level personalities. |
 | **2–2B** | `REGION_LORE`, `SCOT_DETAILS`, `DISTRICT_BLURBS` | Quarter essays, full venue/building/history entries per district, and 1-paragraph overview blurbs. |
 | **3–3C** | `DISTRICTS`, `FACTIONS`, `NPCS`, `FOREIGN_POWERS` | Core datasets: 97 districts (`pts` polygons, `metroCoords`, `stratum`, `watch`), 34 factions (13 Dragonmarked Houses, 4 Academies & Guilds, 17 Crown/Syndicates/Shadow groups), 138 citizens, and 14 embassies/enclaves. |
@@ -37,7 +41,7 @@ All HTML markup, styles, datasets, and renderers live inside [`index.html`](./in
 | **9–10** | `renderDistrictDetail()`, `renderRegionLore()`, `renderDirectory()`, `renderCodex()`, search & navigation handlers | Right-drawer panel renderers, quick-jump search (`matchesSearch`, `renderSearchQuickJump`, `jumpSearchItem`), and URL sharing (`getShareableAtlasUrl`). |
 | **10C** | `POWER_WEB_LINKS`, `renderPowerWeb()`, `renderWebLinkLedger()` | Two-board alliance/rivalry web (`Sharn City Powers` & `Dragonmarked Houses & Intrigue`), cross-board focus links, and filterable citation ledger. |
 | **10D** | `GAZETTEER_VOLUMES`, `loadGazetteerPreset()`, `renderFolioContent()`, `buildFolioMarkdown()` | Curated reference volumes (`I`–`IV` plus `Grand Tour`), HTML reader modal, print CSS, and `.md` export. |
-| **11** | `window.onload` | Parses query parameters (`?dm=1`, `?view=`, `?board=`, `?district=`, `?faction=`, `?link=`, `?theme=`, `?folio=1`), applies DM/theme state, builds `LOCATION_INDEX`, and renders all views. |
+| **11** | `window.onload` + `js/location-modals.js` | Parses query parameters (`?dm=1`, `?view=`, `?board=`, `?district=`, `?loc=`, `?faction=`, `?link=`, `?theme=`, `?folio=1`), applies DM/theme state, builds `LOCATION_INDEX`, renders all views, and opens any deep-linked Location Modal. |
 
 ---
 
@@ -67,8 +71,12 @@ When your players uncover a conspiracy or NPC cover during play and you want the
 ### Editing a District, Venue, or Rumor
 1. **1-paragraph overview:** Update the district's key in `DISTRICT_BLURBS` (DM) and, if public-facing details differ, `PUBLIC_DISTRICT_BLURBS` (Player).
 2. **Street impression, venues, named towers, buildings, or history:** Edit the district's entry in `SCOT_DETAILS`. Remember to mirror any public redactions in `DM_ONLY_VENUE_NAMES`, `PUBLIC_VENUE_OVERRIDES`, `DM_ONLY_NAMED_TOWERS`, `SCOT_HIDDEN_BUILDINGS`, `PUBLIC_SCOT_BUILDING_REPLACEMENTS`, or `PUBLIC_LORE_NOTES`.
-3. **Street rumors:** Add `{ districtIds: ['...'], source: 'Tavern Talk', text: '...', dmOnly: true/false, page: '...' }` to `CANON_RUMORS`. Omit `dmOnly: true` for public rumors.
-4. **Key map pin:** Edit `MAP_ICONS` (`type` must be one of `watch`, `tavern`, `magic`, `temple`, `market`, `transit`, `underworld`). If the label contains secrets, map the public label in `PUBLIC_MAP_ICON_OVERRIDES`.
+3. **Major vs. Minor Location Modals & *Sharn: City of Towers* (`SCoT`) Citations ([`data/locations-canon.js`](./data/locations-canon.js)):**
+   - **Major Institutions (`majorLocations[slug]`):** Iconic city landmarks and multi-wing complexes (e.g., `morgrave-university`, `kings-citadel`, `the-korranath`). Provide `slug`, `key`, `tier: "major"`, `name`, `subtitle`, `category`, `catKey`, `districtId`, `scotRef` (`chapter`, `section`, `pages`, `shortLabel`, `ledgerLabel`, `label`), `summary`, `architecture`, `wings` (with per-wing `scotPage`), `services`, `accessNote`, `npcIds`, `factionIds`, `hooks`, `dmSecrets`, and `dmOnly`.
+   - **Minor Venues (`minorLocations["${districtId}::${venueName}"]`):** Taverns, shops, shrines, salons, and enclaves. Provide `key`, `tier: "minor"`, `name` (plus optional `publicName` for Player Mode), `subtitle` (plus optional `dmSubtitle` shown only in `?dm=1`), `districtId`, `category`, `catKey`, `scotRef`, `atmosphere`, `summary`, `services` / `pricing`, `npcIds`, `factionIds`, `hooks`, `dmSecrets`, and `dmOnly` (`true` hides the venue completely in Player Mode). Set `standalone: true` if the location is not already listed in `SCOT_DETAILS[districtId].venues`.
+   - **Index & Pin Bindings:** Register `SCOT_DETAILS` name aliases (including `PUBLIC_VENUE_OVERRIDES` names) in `venueKeyIndex`, bind `MAP_ICONS` pins in `mapPinTargets` (and `mapPinPublicTargets` when a pin's public venue set differs), and bind named towers in `towerMatches`. District-level and `VISITOR_NEEDS` book citations live in `districtCitations[districtId]` and `visitorNeedCitations[needId]`.
+4. **Street rumors:** Add `{ districtIds: ['...'], source: 'Tavern Talk', text: '...', dmOnly: true/false, page: '...' }` to `CANON_RUMORS`. Omit `dmOnly: true` for public rumors.
+5. **Key map pin:** Edit `MAP_ICONS` (`type` must be one of `watch`, `tavern`, `magic`, `temple`, `market`, `transit`, `underworld`) and bind its target canonical location key(s) in `SHARN_LOCATIONS_CANON.mapPinTargets`. If the label contains secrets, map the public label in `PUBLIC_MAP_ICON_OVERRIDES` and public targets in `mapPinPublicTargets`.
 
 ### Adding or Updating an NPC
 1. Add an entry inside `NPCS` with a unique kebab-case `id`, valid `districtId`, `factionIds` array, `role` (`Council & Crown`, `Houses & Guilds`, `Foreign Envoys & Spies`, `Law & Faith`, `Underworld`, `Merchants & Hosts`, or `Shadow & Threats`), `title`, `statline`, `location`, `summary`, and optional `secret`.
@@ -103,7 +111,8 @@ Combine parameters freely on either the standalone URL or `/?embed=1`:
 | `dm` | `1` | Unlocks Game Master View (`state.dmMode = true`). Stripped automatically by **Copy Link**. |
 | `view` | `map`, `elevation`, `metro`, `web` | Opens the app directly on Plateau Map (default), Skyline Cutaway, Transit Map, or Power Web. |
 | `board` | `city` (default), `houses` | Selects **Sharn City Powers** (`city`) or **Dragonmarked Houses & Intrigue** (`houses`) on the Power Web. |
-| `district` | Any district ID (e.g. `morgrave-university`, `twelve-pillars`) | Selects that district, sets its tier/quarter, and opens its dossier. |
+| `district` | Any district ID (e.g. `university-district`, `twelve-pillars`) | Selects that district, sets its tier/quarter, and opens its dossier. |
+| `loc` (or `location`) | Canonical location key (e.g. `morgrave-university`, `clifftop::The Drunken Dragon`, or synthesized `tower::<districtId>::<name>`) | Selects the parent district and opens `#locationModal` directly to that Major or Minor dossier. Ignored in Player Mode if the location is `dmOnly`. Stripped of `dm` when copied via **Copy Link**. |
 | `faction` | Any visible faction ID (e.g. `city-council`, `house-cannith`) | Pre-focuses `state.webFocusId` (pair with `&view=web` to open directly on the Power Web). Auto-switches to `board=houses` for Dragonmarked Houses unless `board=` is specified. Ignored in Player Mode if DM-only. |
 | `link` | Canonical bond key (e.g. `boromar-clan--city-council:ally`) | Pre-pins that Power Web bond (pair with `&view=web` to open directly on the Power Web). Auto-switches to `board=houses` if both endpoints are Dragonmarked Houses unless `board=` is set. Ignored in Player Mode if either faction is hidden. |
 | `theme` | `light` (default), `dark` | Forces Alabaster Paper (`light`) or Night Graphite (`dark`), overriding saved browser preference. |
@@ -114,7 +123,7 @@ Combine parameters freely on either the standalone URL or `/?embed=1`:
 
 ## 6. Testing, Previewing, and Deploying
 
-Run all commands from the repository root after editing `index.html`:
+Run all commands from the repository root after editing `index.html`, `styles/`, `data/`, or `js/`:
 
 ### 1. Preview Locally
 Serve the repository over HTTP (avoid `file://` when testing URL parameters or fonts):
@@ -125,6 +134,7 @@ python3 -m http.server 18765 --bind 127.0.0.1
 
 Then inspect:
 - Player View: `http://127.0.0.1:18765/`
+- Deep-Linked Location Modal: `http://127.0.0.1:18765/?loc=morgrave-university`
 - DM View: `http://127.0.0.1:18765/?dm=1`
 
 ### 2. Validate Syntax, Headless Chrome Views & Player-Safe Guards
@@ -139,7 +149,7 @@ Stage your changed files explicitly, commit, push to `main`, and verify the live
 
 ```bash
 git status --short && \
-git add index.html && \
+git add index.html styles/location-modals.css data/locations-canon.js js/location-modals.js && \
 git commit -m "Describe your update" && \
 git push origin main
 ```
