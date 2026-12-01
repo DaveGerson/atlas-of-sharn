@@ -2,8 +2,9 @@
    ATLAS OF SHARN — LOCATION ITEMS, TAXONOMY & MODAL SYSTEM
    Editorial Brass-and-Alabaster Architectural Gazetteer Stylesheet
 
-   Built strictly on existing design tokens from index.html (:root Alabaster
+   Built strictly on the design tokens in src/styles/main.css (:root Alabaster
    Paper & html.dark-atlas Night Graphite) plus scoped --loc-* tokens.
+   Imported at the top of main.css, so Tailwind utilities still win.
    Zero !important overrides so Tailwind responsive utilities stay intact.
    ============================================================================ */
 
@@ -1069,23 +1070,75 @@ html.dark-atlas {
     color: var(--ink-secondary);
 }
 
-/* DM Canon & Hidden Plots Callout (Belt-and-Suspenders: ALSO omitted from DOM when !dmMode) */
-.loc-dm-callout {
-    background-color: var(--danger-soft);
-    border: 1px solid var(--danger-border);
-    border-left: 3.5px solid var(--danger-ink);
-    border-radius: 8px;
-    padding: 11px 13px;
+/* Canon Notes & Intrigue Callout
+   An always-visible editorial marginalia block: warm amber parchment wash,
+   crimson-ink rule, and a small engraved heading. Holds the deeper canonical
+   intrigue for a location (formerly hidden secrets), cited to SCoT. */
+.loc-canon-callout {
+    --loc-canon-wash: linear-gradient(180deg, rgba(180, 120, 32, 0.075) 0%, rgba(180, 120, 32, 0.035) 100%);
+    --loc-canon-border: rgba(154, 103, 31, 0.26);
+    --loc-canon-rule: #8f2a1f;
+    --loc-canon-head: #7a2418;
+    --loc-canon-ink: var(--ink-primary);
+    --loc-canon-muted: #7a5a2c;
+
+    position: relative;
+    background: var(--loc-canon-wash);
+    border: 1px solid var(--loc-canon-border);
+    border-left: 3px solid var(--loc-canon-rule);
+    border-radius: 2px 8px 8px 2px;
+    padding: 11px 14px 12px;
     display: flex;
     flex-direction: column;
     gap: 6px;
 }
 
-.loc-dm-callout p,
-.loc-dm-callout li {
+html.dark-atlas .loc-canon-callout {
+    --loc-canon-wash: linear-gradient(180deg, rgba(209, 164, 92, 0.11) 0%, rgba(209, 164, 92, 0.05) 100%);
+    --loc-canon-border: rgba(209, 164, 92, 0.28);
+    --loc-canon-rule: #e0806f;
+    --loc-canon-head: #f0a898;
+    --loc-canon-muted: #d9b97f;
+}
+
+.loc-canon-callout-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--loc-canon-head);
+}
+
+.loc-canon-callout-head svg {
+    width: 13px;
+    height: 13px;
+    flex-shrink: 0;
+}
+
+.loc-canon-callout-title {
+    font-family: "Newsreader", Georgia, serif;
+    font-size: 14px;
+    font-weight: 600;
+    font-style: italic;
+    letter-spacing: -0.01em;
+    color: var(--loc-canon-ink);
+}
+
+.loc-canon-callout p,
+.loc-canon-callout li {
     font-size: 11.5px;
-    line-height: 1.5;
-    color: var(--ink-primary);
+    line-height: 1.55;
+    color: var(--loc-canon-ink);
+}
+
+.loc-canon-callout-cite {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--loc-canon-muted);
 }
 
 /* ----- Sticky Canonical Source Footer ----- */
@@ -1287,4 +1340,17 @@ html.dark-atlas {
     html.printing-location .loc-back-picker-btn {
         display: none;
     }
+}
+
+
+.loc-dossier-loading {
+  color: var(--ink-muted);
+  background: var(--bg-subtle);
+  border: 1px dashed var(--border-subtle);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8125rem;
+  font-style: italic;
+  letter-spacing: 0.02em;
 }

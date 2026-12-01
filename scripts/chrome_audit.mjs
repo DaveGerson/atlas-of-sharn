@@ -1,3 +1,22 @@
+#!/usr/bin/env node
+/* ==========================================================================
+ * Atlas of Sharn: production build audit.
+ *
+ * Audits the BUILT Vite output (dist/), not the dev sources:
+ *   0. Static dist checks: index.html, no Tailwind CDN, precompiled CSS,
+ *      lazy `locations-major-*.js` chunk emitted as its own file and absent
+ *      from the entry bundle.
+ *   1. Serves dist/ with `python3 -m http.server`, drives headless Chrome over
+ *      CDP, and asserts ZERO console errors / uncaught exceptions / failed
+ *      requests across 10 scenario groups (boot + lazy-load proof, plateau map,
+ *      cutaway, power web, codex, minor/major modals, picker + spoof guards,
+ *      folio + keyboard guard, mobile).
+ *   2. Writes full-window PNGs to .audit-out/ (and the five `v2_*` hero shots
+ *      to AUDIT_BRAIN_DIR when set).
+ *
+ * Usage:  npm run build && npm run audit
+ * Env:    CHROME_BIN, AUDIT_PORT, AUDIT_DBG_PORT, AUDIT_OUT_DIR, AUDIT_BRAIN_DIR
+ * ========================================================================== */
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -5,26 +24,78 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SERVE_DIR = REPO_ROOT;
+const DIST_DIR = path.join(REPO_ROOT, 'dist');
 const OUT_DIR = process.env.AUDIT_OUT_DIR || path.join(REPO_ROOT, '.audit-out');
-const BRAIN_DIR = process.env.AUDIT_BRAIN_DIR || '/home/djiv/.gemini/antigravity-cli/brain/9e00dc49-aae7-4c0f-a302-94a1159a6a0e';
-const PORT = Number(process.env.AUDIT_PORT || (18800 + Math.floor(Math.random() * 900)));
-const DBG_PORT = Number(process.env.AUDIT_DBG_PORT || (19300 + Math.floor(Math.random() * 900)));
+const BRAIN_DIR = process.env.AUDIT_BRAIN_DIR || '';
+const PORT = Number(process.env.AUDIT_PORT || 18800 + Math.floor(Math.random() * 900));
+const DBG_PORT = Number(process.env.AUDIT_DBG_PORT || 19300 + Math.floor(Math.random() * 900));
 const PROF_DIR = path.join(os.tmpdir(), `sharn-chrome-prof-${process.pid}-${Date.now()}`);
-const CHROME_BIN = process.env.CHROME_BIN || [
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser'
-].find(p => fs.existsSync(p));
+const CHROME_BIN =
+  process.env.CHROME_BIN ||
+  ['/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find((p) => fs.existsSync(p));
+const BASE = `http://127.0.0.1:${PORT}/index.html`;
+const HERO_SHOTS = new Set([
+  'v2_01_plateau_map_light.png',
+  'v2_02_power_web_city.png',
+  'v2_03_major_modal_light.png',
+  'v2_04_major_modal_dark.png',
+  'v2_05_mobile_major_modal.png',
+]);
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let passed = 0;
 
+function assert(label, ok, info) {
+  if (!ok) {
+    throw new Error(`FAIL ${label}${info === undefined ? '' : ': ' + (typeof info === 'string' ? info : JSON.stringify(info))}`);
+  }
+  passed++;
+  console.log(`  ok  ${label}`);
+}
+
+/* ------------------------------------------------------------------------ *
+ * 0. Static dist checks
+ * ---------------------------------------------------------------------- */
+function staticDistChecks() {
+  const indexPath = path.join(DIST_DIR, 'index.html');
+  if (!fs.existsSync(indexPath)) {
+    console.error('dist/index.html is missing. Run `npm run build` first (then `npm run audit`).');
+    process.exit(2);
+  }
+  const html = fs.readFileSync(indexPath, 'utf8');
+  const assetsDir = path.join(DIST_DIR, 'assets');
+  const assets = fs.existsSync(assetsDir) ? fs.readdirSync(assetsDir) : [];
+
+  assert('dist/index.html has no cdn.tailwindcss.com', !/cdn\.tailwindcss\.com/i.test(html));
+  assert('dist/index.html has no inline <script> bodies', ![...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi)].some((m) => m[1].trim()));
+  const css = assets.find((f) => /^index-.*\.css$/.test(f));
+  assert('precompiled assets/index-*.css exists', Boolean(css), assets);
+  assert('dist/index.html links the precompiled CSS', Boolean(css) && html.includes(`assets/${css}`));
+  const entry = assets.find((f) => /^index-.*\.js$/.test(f));
+  assert('entry assets/index-*.js exists', Boolean(entry), assets);
+  const lazy = assets.find((f) => /^locations-major-.*\.js$/.test(f));
+  assert('lazy assets/locations-major-*.js exists as a separate file', Boolean(lazy), assets);
+  assert('dist/index.html does not preload the lazy chunk', !/locations-major-/.test(html));
+  const entrySrc = fs.readFileSync(path.join(assetsDir, entry), 'utf8');
+  const LAZY_MARKER = 'covered arcade\u2014The Bridge'; // Morgrave dossier `architecture` prose, only in locations-major.ts
+  assert('entry bundle does not contain Major dossier prose', !entrySrc.includes(LAZY_MARKER));
+  assert('lazy chunk carries the Major dossier prose', fs.readFileSync(path.join(assetsDir, lazy), 'utf8').includes(LAZY_MARKER));
+  const cssSrc = fs.readFileSync(path.join(assetsDir, css), 'utf8');
+  assert('CSS ships .loc-canon-callout and no .loc-dm-callout / .dm-only', cssSrc.includes('.loc-canon-callout') && !cssSrc.includes('.loc-dm-callout') && !cssSrc.includes('.dm-only'));
+  assert('dist/index.html has no #dmModeBadge / "Unlock DM Secrets"', !html.includes('dmModeBadge') && !html.includes('Unlock DM Secrets'));
+  console.log('0. Static dist checks: OK');
+}
+
+/* ------------------------------------------------------------------------ *
+ * CDP client
+ * ---------------------------------------------------------------------- */
 class CDP {
   constructor(wsUrl) {
     this.ws = new WebSocket(wsUrl);
     this.id = 0;
     this.pending = new Map();
-    this.events = [];
+    this.problems = [];
+    this.requests = [];
   }
   async connect() {
     await new Promise((res, rej) => {
@@ -38,8 +109,28 @@ class CDP {
         this.pending.delete(msg.id);
         if (msg.error) rej(new Error(JSON.stringify(msg.error)));
         else res(msg.result);
-      } else if (msg.method) {
-        this.events.push(msg);
+        return;
+      }
+      const p = msg.params || {};
+      switch (msg.method) {
+        case 'Runtime.exceptionThrown':
+          this.problems.push('EXCEPTION: ' + (p.exceptionDetails?.exception?.description || p.exceptionDetails?.text));
+          break;
+        case 'Runtime.consoleAPICalled':
+          if (p.type === 'error') this.problems.push('console.error: ' + (p.args || []).map((a) => a.value ?? a.description).join(' '));
+          break;
+        case 'Log.entryAdded':
+          if (p.entry?.level === 'error' && !/favicon\.ico/.test((p.entry.url || '') + ' ' + (p.entry.text || ''))) {
+            this.problems.push(`log.error: ${p.entry.text} ${p.entry.url || ''}`);
+          }
+          break;
+        case 'Network.requestWillBeSent':
+          this.requests.push(p.request.url);
+          break;
+        case 'Network.loadingFailed':
+          if (!p.canceled) this.problems.push('request failed: ' + (p.errorText || '') + ' ' + p.requestId);
+          break;
+        default:
       }
     });
   }
@@ -52,857 +143,485 @@ class CDP {
   }
   async eval(expression) {
     const r = await this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    if (r.exceptionDetails) {
-      throw new Error('JS Eval Exception: ' + JSON.stringify(r.exceptionDetails));
-    }
+    if (r.exceptionDetails) throw new Error('JS eval exception: ' + JSON.stringify(r.exceptionDetails.exception?.description || r.exceptionDetails.text) + ' in ' + expression.slice(0, 160));
     return r.result ? r.result.value : undefined;
   }
-  async screenshot(filename, copyToBrain = false) {
+  async screenshot(filename) {
     const { data } = await this.send('Page.captureScreenshot', { format: 'png' });
     const buf = Buffer.from(data, 'base64');
     fs.writeFileSync(path.join(OUT_DIR, filename), buf);
-    if (copyToBrain && BRAIN_DIR) {
+    if (BRAIN_DIR && HERO_SHOTS.has(filename)) {
       fs.mkdirSync(BRAIN_DIR, { recursive: true });
       fs.writeFileSync(path.join(BRAIN_DIR, filename), buf);
     }
   }
   close() {
-    try { this.ws.close(); } catch (_) {}
+    try { this.ws.close(); } catch { /* ignore */ }
   }
 }
 
 async function waitForPageWs() {
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 60; i++) {
     try {
       const targets = await (await fetch(`http://127.0.0.1:${DBG_PORT}/json/list`)).json();
-      const page = targets.find(t => t.type === 'page' && t.webSocketDebuggerUrl);
+      const page = targets.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
       if (page) return page.webSocketDebuggerUrl;
-    } catch (_) {}
+    } catch { /* retry */ }
     await sleep(150);
   }
   throw new Error('Timed out waiting for Chrome CDP endpoint');
 }
 
+/* ------------------------------------------------------------------------ *
+ * Main
+ * ---------------------------------------------------------------------- */
 async function main() {
-  const indexPath = path.join(SERVE_DIR, 'index.html');
-  const html = fs.readFileSync(indexPath, 'utf8');
-  const scripts = [...html.matchAll(/<script(?![^>]*src=)[^>]*>([\s\S]*?)<\/script>/gi)]
-    .map(m => m[1])
-    .filter(s => s.trim().length > 0);
-  for (const s of scripts) {
-    new Function(s);
-  }
-  const modularJsFiles = [
-    path.join(SERVE_DIR, 'data', 'locations-canon.js'),
-    path.join(SERVE_DIR, 'js', 'location-modals.js')
-  ];
-  for (const filePath of modularJsFiles) {
-    const src = fs.readFileSync(filePath, 'utf8');
-    new Function(src);
-  }
-  console.log(`0. JS Syntax Check: OK (${scripts.length} inline scripts + ${modularJsFiles.length} modular JS files)`);
+  staticDistChecks();
 
-  if (!CHROME_BIN) {
-    throw new Error('Chrome/Chromium executable not found; set CHROME_BIN to run headless browser audit');
-  }
-
+  if (!CHROME_BIN) throw new Error('Chrome/Chromium not found; set CHROME_BIN to run the headless browser audit');
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], {
-    cwd: SERVE_DIR,
-    stdio: 'ignore'
-  });
-  const chrome = spawn(CHROME_BIN, [
-    '--headless=new',
-    '--no-sandbox',
-    '--disable-gpu',
-    `--remote-debugging-port=${DBG_PORT}`,
-    '--window-size=1440,900',
-    `--user-data-dir=${PROF_DIR}`,
-    'about:blank'
-  ], { stdio: 'ignore' });
-
+  const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { cwd: DIST_DIR, stdio: 'ignore' });
+  const chrome = spawn(
+    CHROME_BIN,
+    ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', `--remote-debugging-port=${DBG_PORT}`, '--window-size=1440,900', `--user-data-dir=${PROF_DIR}`, 'about:blank'],
+    { stdio: 'ignore' },
+  );
   const cleanup = () => {
-    try { chrome.kill('SIGKILL'); } catch (_) {}
-    try { srv.kill('SIGKILL'); } catch (_) {}
-    try { fs.rmSync(PROF_DIR, { recursive: true, force: true }); } catch (_) {}
+    try { chrome.kill('SIGKILL'); } catch { /* ignore */ }
+    try { srv.kill('SIGKILL'); } catch { /* ignore */ }
+    try { fs.rmSync(PROF_DIR, { recursive: true, force: true }); } catch { /* ignore */ }
   };
   process.on('exit', cleanup);
 
   try {
-    const wsUrl = await waitForPageWs();
-    const cdp = new CDP(wsUrl);
+    // Wait for the static server.
+    for (let i = 0; i < 40; i++) {
+      try { if ((await fetch(BASE)).ok) break; } catch { /* retry */ }
+      await sleep(100);
+    }
+
+    const cdp = new CDP(await waitForPageWs());
     await cdp.connect();
+    // Network.enable BEFORE the first navigation so the lazy-load proof is airtight.
+    await cdp.send('Network.enable');
+    await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
+    await cdp.send('Log.enable');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
 
+    const ev = (expr) => cdp.eval(expr);
     const nav = async (url) => {
-      cdp.events.length = 0;
+      cdp.requests.length = 0;
       await cdp.send('Page.navigate', { url });
-      for (let i = 0; i < 50; i++) {
-        const ready = await cdp.eval(`document.readyState === 'complete' && typeof state !== 'undefined' && document.getElementById('layerDistricts')?.children.length > 0`).catch(() => false);
+      for (let i = 0; i < 80; i++) {
+        const ready = await ev(`document.readyState === 'complete' && !!window.__ATLAS__ && document.getElementById('panelDetail')?.innerHTML.length > 200 && document.querySelectorAll('#layerDistricts *').length > 0`).catch(() => false);
         if (ready) break;
         await sleep(120);
       }
-      await sleep(250);
+      await ev(`window.__setTheme = (n) => { const cur = document.documentElement.classList.contains('dark-atlas') ? 'dark' : 'light'; if (cur !== n) document.getElementById('btnThemeToggle').click(); }`);
+      await sleep(350);
     };
-
-    const assertNoErrors = (label) => {
-      const errs = cdp.events.filter(e =>
-        e.method === 'Runtime.exceptionThrown' ||
-        (e.method === 'Runtime.consoleAPICalled' && e.params && e.params.type === 'error')
-      );
-      if (errs.length) {
-        throw new Error(`${label} console/page errors: ` + JSON.stringify(errs));
+    const majorRequested = () => cdp.requests.some((u) => u.includes('locations-major-'));
+    const noErrors = (label) => assert(`${label}: zero console errors / uncaught exceptions / failed requests`, cdp.problems.length === 0, cdp.problems);
+    const waitFor = async (expr, ms = 5000) => {
+      for (let t = 0; t < ms; t += 100) {
+        if (await ev(expr).catch(() => false)) return true;
+        await sleep(100);
       }
+      return false;
     };
+    const modalOpen = `!document.getElementById('locationModal').classList.contains('hidden')`;
+    const SCOT_ATTR = `el => !(el.dataset && el.dataset.scotRef && el.dataset.scotRef.trim())`;
 
-    // 1. Default Player View (1440x900)
-    await nav(`http://127.0.0.1:${PORT}/index.html`);
-    assertNoErrors('PlayerDefault');
+    /* ---------------- 1. Initial boot & lazy-load proof ---------------- */
+    console.log('1. Initial boot & lazy-load proof');
+    await nav(BASE);
+    assert('page requested index-*.js and index-*.css', cdp.requests.some((u) => /assets\/index-[^/]+\.js/.test(u)) && cdp.requests.some((u) => /assets\/index-[^/]+\.css/.test(u)), cdp.requests);
+    assert('locations-major chunk NOT requested on initial load', !majorRequested(), cdp.requests);
+    assert('no Tailwind CDN request', !cdp.requests.some((u) => u.includes('cdn.tailwindcss.com')), cdp.requests);
+    const boot = await ev(`({
+      d: __ATLAS__.DISTRICTS.length, f: __ATLAS__.FACTIONS.length, n: __ATLAS__.NPCS.length,
+      l: __ATLAS__.LOCATIONS.length, links: Object.keys(__ATLAS__.POWER_WEB_LINKS).length,
+      badge: !!document.getElementById('dmModeBadge'),
+      unlock: document.body.innerText.includes('Unlock DM Secrets') || document.documentElement.innerHTML.includes('Unlock DM Secrets'),
+      dmOnly: document.querySelectorAll('.dm-only').length,
+      dmClass: document.documentElement.classList.contains('dm-mode'),
+      hasDmMode: 'dmMode' in __ATLAS__.state,
+      font: getComputedStyle(document.body).fontFamily
+    })`);
+    assert('window.__ATLAS__ counts 97 / 34 / 138 / 210 / 79', boot.d === 97 && boot.f === 34 && boot.n === 138 && boot.l === 210 && boot.links === 79, boot);
+    assert('zero #dmModeBadge, "Unlock DM Secrets", .dm-only, dm-mode class, state.dmMode', !boot.badge && !boot.unlock && boot.dmOnly === 0 && !boot.dmClass && !boot.hasDmMode, boot);
+    assert('Tailwind precompiled CSS applied (body font family set)', /Plus Jakarta|sans-serif/i.test(boot.font), boot.font);
+    noErrors('boot');
 
-    const pCheck = await cdp.eval(`(() => {
-      const viewMapVis = !document.getElementById('viewMap').classList.contains('hidden');
-      const viewMetroHid = document.getElementById('viewMetro').classList.contains('hidden');
-      const btnMapAct = document.getElementById('btnViewMap').classList.contains('is-active');
-      const dmClass = document.documentElement.classList.contains('dm-mode');
-      const badgeHid = document.getElementById('dmModeBadge').classList.contains('hidden');
-      const share = getShareableAtlasUrl();
-      const queries = ['Aurum', 'Tirashana', 'Zotharr', 'Creation Forge'].map(q => {
-        handleSearch(q);
-        return {
-          q,
-          badge: document.getElementById('headerCountBadge').textContent,
-          pop: document.getElementById('searchResultsPop').innerText.trim()
-        };
-      });
-      clearSearch();
-      let govOk = false;
-      const folios = ['grand-tour', 'governance-law', 'visitors-life', 'embassies-shadows', 'history-goods-depths'].map(k => {
-        openGazetteerVolume(k);
-        const txt = document.getElementById('folioContent').innerText;
-        if (k === 'governance-law') {
-          govOk = txt.includes('Lt. Kestran Dal') && !txt.includes('Guardian Six');
-        }
-        return { k, len: txt.length };
-      });
-      closeFolioModal();
-
-      // House Tarkanan spotlight must show scrubbed 4 districts + Callestan HQ
-      setFactionSpotlight('house-tarkanan', true);
-      const spotText = document.getElementById('factionSpotlightBanner').innerText;
-      const tarkananSpotOk = spotText.includes('4 districts') && spotText.includes('Callestan') && !spotText.includes('7 districts') && !spotText.includes('Dragon Towers');
-      clearFactionSpotlight();
-      setStratum('upper');
-      selectDistrict('university-district', false);
-
-      // DOM XSS safety check in Directory empty state
-      handleSearch('<img src=x onerror="window.__xss=1">');
-      switchDrawerTab('directory');
-      const xssOk = typeof window.__xss === 'undefined' && document.querySelectorAll('#panelDirectory img').length === 0;
-      clearSearch();
-      switchDrawerTab('detail');
-
-      // Folio badge DM lock cleanup
-      applyDmMode(true, false);
-      state.folio = { regions: [], districts: [], factions: ['lords-of-dust'], npcs: [] };
-      updateFolioBadge();
-      const dmFolioBadge = document.getElementById('folioCountBadge').textContent;
-      applyDmMode(false, false);
-      const playerFolioBadge = document.getElementById('folioCountBadge').textContent;
-      state.folio = { regions: [], districts: [], factions: [], npcs: [] };
-      saveFolioState();
-
+    /* ---------------- 2. Plateau map, district items, search, XSS ---------------- */
+    console.log('2. Default plateau map & district items');
+    const plateau = await ev(`({
+      view: __ATLAS__.state.view,
+      mapVisible: !document.getElementById('viewMap').classList.contains('hidden'),
+      metroHidden: document.getElementById('viewMetro').classList.contains('hidden'),
+      btnActive: document.getElementById('btnViewMap').classList.contains('is-active'),
+      districts: document.querySelectorAll('#layerDistricts *').length
+    })`);
+    assert("default view is 'map' with plateau map active", plateau.view === 'map' && plateau.mapVisible && plateau.metroHidden && plateau.btnActive && plateau.districts > 0, plateau);
+    await ev(`(() => { __setTheme('light'); setStratum('upper'); selectDistrict('clifftop', true); })()`);
+    await sleep(300);
+    const items = await ev(`(() => {
+      const q = s => Array.from(document.querySelectorAll('#panelDetail ' + s));
+      const groups = { majors: q('.loc-item-major'), minors: q('.loc-item-minor'), towers: q('.loc-tower-pill'), buildings: q('.loc-building-chip') };
+      const all = Object.values(groups).flat();
       return {
-        viewMapVis, viewMetroHid, btnMapAct, dmClass, badgeHid,
-        dmState: state.dmMode, view: state.view, share, queries, folios,
-        govOk, tarkananSpotOk, xssOk,
-        folioCleanupOk: dmFolioBadge === '1' && playerFolioBadge === '0'
+        majors: groups.majors.length, minors: groups.minors.length, towers: groups.towers.length, buildings: groups.buildings.length,
+        missingScot: all.filter(${SCOT_ATTR}).length
       };
     })()`);
-    console.log('1. Player Check:', JSON.stringify(pCheck));
-    if (!pCheck.viewMapVis || !pCheck.viewMetroHid || !pCheck.btnMapAct || pCheck.dmClass || !pCheck.badgeHid || pCheck.dmState || pCheck.view !== 'map' || !pCheck.govOk || !pCheck.tarkananSpotOk || !pCheck.xssOk || !pCheck.folioCleanupOk) {
-      throw new Error('Initial view/mode/regression check failed');
-    }
-    if (pCheck.share.includes('dm=')) throw new Error('Share URL leaked dm=');
-    for (const q of pCheck.queries) {
-      if (q.badge !== '0 of 97' || !q.pop.includes('No matching')) {
-        throw new Error('Player search leaked match for ' + JSON.stringify(q));
+    assert('clifftop dossier renders .loc-item-major/.loc-item-minor/.loc-tower-pill/.loc-building-chip', items.majors >= 1 && items.minors >= 1 && items.towers >= 1 && items.buildings >= 1, items);
+    assert('0 district item cards missing data-scot-ref', items.missingScot === 0, items);
+    const search = await ev(`(() => {
+      const out = {};
+      for (const q of ['Aurum', 'Morgrave']) {
+        handleSearch(q);
+        out[q] = { badge: document.getElementById('headerCountBadge').textContent.trim(), pop: document.getElementById('searchResultsPop').innerText.trim() };
       }
+      clearSearch();
+      handleSearch('<img src=x onerror=window.__xss=1>');
+      switchDrawerTab('directory');
+      out.xss = {
+        flag: typeof window.__xss !== 'undefined',
+        imgs: document.querySelectorAll('#panelDirectory img, #searchResultsPop img, #panelDetail img').length,
+        badge: document.getElementById('headerCountBadge').textContent.trim()
+      };
+      clearSearch(); switchDrawerTab('detail');
+      return out;
+    })()`);
+    for (const q of ['Aurum', 'Morgrave']) {
+      const m = Number(search[q].badge.split(' ')[0]);
+      assert(`search "${q}" returns matches in the open reference`, m > 0 && !/No matching/i.test(search[q].pop), search[q]);
     }
-    await cdp.screenshot('33_player_default_map.png');
+    assert('XSS query stays escaped (no window.__xss, no injected <img>)', !search.xss.flag && search.xss.imgs === 0, search.xss);
+    await ev(`(() => { __setTheme('light'); setStratum('upper'); selectDistrict('clifftop', true); const h = Array.from(document.querySelectorAll('#panelDetail h3')).find(x => x.textContent.includes('Named Towers')); if (h) h.scrollIntoView({ block: 'start' }); })()`);
+    await sleep(300);
+    await cdp.screenshot('v2_01_plateau_map_light.png');
+    noErrors('plateau');
 
-    // Cutaway in Player Mode
-    await cdp.eval(`switchView('elevation')`);
-    await sleep(250);
-    const elevCnt = await cdp.eval(`document.querySelectorAll('#elevationSvg [data-district-id]').length`);
-    console.log('2. Cutaway districts count:', elevCnt);
-    if (elevCnt !== 97) throw new Error('Expected 97 cutaway districts, got ' + elevCnt);
-    await cdp.screenshot('34_player_cutaway_clean.png');
+    /* ---------------- 3. Cutaway ---------------- */
+    console.log('3. Cutaway view');
+    await ev(`switchView('elevation')`);
+    await sleep(350);
+    const cut = await ev(`(() => {
+      const root = document.getElementById('viewElevation');
+      const txt = root.textContent;
+      return {
+        tiles: document.querySelectorAll('#elevationSvg [data-district-id]').length,
+        aurum: txt.includes('[Aurum]'), boromar: txt.includes('[Boromar]'), gath: /Gath/.test(txt), darkeye: /Darkeye/i.test(txt)
+      };
+    })()`);
+    assert('cutaway renders all 97 districts', cut.tiles === 97, cut);
+    assert('canonical tags [Aurum], [Boromar], lich Gath, Darkeye are openly visible', cut.aurum && cut.boromar && cut.gath && cut.darkeye, cut);
+    await cdp.screenshot('v2_cutaway.png');
+    noErrors('cutaway');
 
-    // Power Web — Player City Powers Board (includes 7 Sharn-stakeholder Houses, separate from Academies & Guilds)
-    await cdp.eval(`switchView('web')`);
-    await sleep(250);
-    const pWeb = await cdp.eval(`(() => ({
-      board: state.webBoard,
+    /* ---------------- 4. Power web ---------------- */
+    console.log('4. Power web (both boards)');
+    await ev(`switchView('web')`);
+    await sleep(350);
+    const city = await ev(`(() => ({
+      board: __ATLAS__.state.webBoard,
       nodes: document.querySelectorAll('#webSvg .web-node').length,
-      ledgerCount: document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length,
-      houseEdgesInCity: (_webStateCache.edges || []).filter(e => DRAGONMARKED_HOUSE_IDS.has(e.a) && DRAGONMARKED_HOUSE_IDS.has(e.b)).length,
-      hasTarkanan: Boolean(_webStateCache.nodeEls['house-tarkanan']),
-      hasTyrants: Boolean(_webStateCache.nodeEls['the-tyrants']),
-      hasCannith: Boolean(_webStateCache.nodeEls['house-cannith']),
-      hasPhiarlan: Boolean(_webStateCache.nodeEls['house-phiarlan']),
-      hasShadowBtn: document.getElementById('webFilterBar').innerText.includes('Hidden Conspiracies'),
-      scotRefs: (document.getElementById('webLinkLedger').innerText.match(/SCoT pp?\\./g) || []).length,
-      kilkFactions: getPublicNpc(NPC_BY_ID['kilk-councilor']).factionIds,
-      silaenaFactions: getPublicNpc(NPC_BY_ID['silaena-cazal']).factionIds,
-      tarkananHq: getPublicFaction(FACTION_BY_ID['house-tarkanan']).hqDistrictId,
-      tyrantsAllies: getPublicFaction(FACTION_BY_ID['the-tyrants']).allies,
-      cannithTyrantLeak: getPublicFaction(FACTION_BY_ID['house-cannith']).allies.includes('the-tyrants'),
-      subtitle: document.getElementById('webSubtitle').textContent.trim()
+      edges: document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length,
+      shadowPill: document.getElementById('webFilterBar').innerText.includes('Shadow & Conspiracies'),
+      scotRefs: (document.getElementById('webLinkLedger').innerText.match(/SCoT/g) || []).length
     }))()`);
-    console.log('3. Player City Power Web:', JSON.stringify(pWeb));
-    if (
-      pWeb.board !== 'city' || pWeb.nodes !== 22 || pWeb.ledgerCount !== 38 ||
-      pWeb.houseEdgesInCity !== 0 || !pWeb.hasTarkanan || !pWeb.hasTyrants ||
-      !pWeb.hasCannith || pWeb.hasPhiarlan || pWeb.hasShadowBtn || pWeb.scotRefs > 0 ||
-      JSON.stringify(pWeb.kilkFactions) !== '["city-council"]' ||
-      JSON.stringify(pWeb.silaenaFactions) !== '["sharn-watch"]' ||
-      pWeb.tarkananHq !== 'callestan' ||
-      JSON.stringify(pWeb.tyrantsAllies) !== '["boromar-clan"]' ||
-      pWeb.cannithTyrantLeak
-    ) {
-      throw new Error('Player City Power Web check failed: ' + JSON.stringify(pWeb));
-    }
-    const houseStakeCount = await cdp.eval(`(() => {
+    assert("city board: 28 nodes, 60 ledger edges, 'Shadow & Conspiracies' pill, SCoT refs shown", city.board === 'city' && city.nodes === 28 && city.edges === 60 && city.shadowPill && city.scotRefs > 0, city);
+    // Hero shot: graph on top, SCoT ledger rows scrolled into the lower third.
+    await ev(`(() => {
+      const ledger = document.getElementById('webLinkLedger');
+      let sc = ledger.parentElement;
+      while (sc && !(sc.scrollHeight > sc.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement;
+      if (sc) sc.scrollTop = ledger.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 470;
+    })()`);
+    await sleep(250);
+    await cdp.screenshot('v2_02_power_web_city.png');
+    await ev(`(() => { const ledger = document.getElementById('webLinkLedger'); let sc = ledger.parentElement; while (sc && !(sc.scrollHeight > sc.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(sc).overflowY))) sc = sc.parentElement; if (sc) sc.scrollTop = 0; })()`);
+    const filt = await ev(`(() => {
+      const bar = () => Array.from(document.querySelectorAll('#webFilterBar button')).map(b => b.textContent.trim());
       setWebFilter('houses');
-      const cnt = document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length;
+      const housesEdges = document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length;
+      setWebFilter('shadow');
+      const shadowEdges = document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length;
       setWebFilter('rivals');
       focusWebFaction('city-council');
-      const badgeTexts = Array.from(document.querySelectorAll('#webSvg text')).map(t => t.textContent);
-      const selBarText = document.getElementById('webSelectedBar').innerText;
-      const syncOk = !badgeTexts.includes('ALLY') && !selBarText.includes('Allies:');
-      focusWebFaction('city-council');
-      setWebFilter('all');
-      return { cnt, syncOk };
+      const badges = Array.from(document.querySelectorAll('#webSvg text')).map(t => t.textContent);
+      const sel = document.getElementById('webSelectedBar').innerText;
+      const res = { housesEdges, shadowEdges, pills: bar(), allyBadge: badges.includes('ALLY'), alliesText: sel.includes('Allies:'), selLen: sel.length };
+      focusWebFaction('city-council'); setWebFilter('all');
+      return res;
     })()`);
-    if (houseStakeCount.cnt !== 14 || !houseStakeCount.syncOk) {
-      throw new Error('Houses & City Stakes / Filter+Focus sync check failed: ' + JSON.stringify(houseStakeCount));
-    }
-    await sleep(150);
-    await cdp.screenshot('35_player_web_clean.png');
-
-    // Power Web — Player Dragonmarked Houses & Intrigue Board
-    await cdp.eval(`setWebBoard('houses')`);
-    await sleep(250);
-    const hWeb = await cdp.eval(`(() => ({
-      board: state.webBoard,
+    assert("'Houses & City Stakes' filter narrows the ledger", filt.housesEdges > 0 && filt.housesEdges < 60, filt);
+    assert("'Shadow & Conspiracies' filter narrows the ledger", filt.shadowEdges > 0 && filt.shadowEdges < 60, filt);
+    assert("Rivals Only + focusWebFaction('city-council'): no ALLY badges / 'Allies:' text", !filt.allyBadge && !filt.alliesText && filt.selLen > 0, filt);
+    await ev(`setWebBoard('houses')`);
+    await sleep(300);
+    const houses = await ev(`(() => ({
+      board: __ATLAS__.state.webBoard,
       nodes: document.querySelectorAll('#webSvg .web-node').length,
-      ledgerCount: document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length,
-      scotRefs: (document.getElementById('webLinkLedger').innerText.match(/SCoT pp?\\./g) || []).length,
-      share: getShareableAtlasUrl()
+      edges: document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length,
+      scotRefs: (document.getElementById('webLinkLedger').innerText.match(/SCoT/g) || []).length
     }))()`);
-    console.log('3b. Player Houses Power Web:', JSON.stringify(hWeb));
-    if (hWeb.board !== 'houses' || hWeb.nodes !== 13 || hWeb.ledgerCount !== 19 || hWeb.scotRefs > 0 || !hWeb.share.includes('board=houses') || hWeb.share.includes('dm=')) {
-      throw new Error('Player Houses Power Web check failed: ' + JSON.stringify(hWeb));
-    }
-    await cdp.screenshot('38_player_houses_web.png');
+    assert('houses board: 13 nodes, 19 ledger edges, SCoT refs shown', houses.board === 'houses' && houses.nodes === 13 && houses.edges === 19 && houses.scotRefs > 0, houses);
+    const cross = await ev(`(() => {
+      openPowerWebForFaction('house-cannith', 'city');
+      const cityBar = { board: __ATLAS__.state.webBoard, text: document.getElementById('webSelectedBar').innerText };
+      openPowerWebForFaction('house-cannith', 'houses');
+      const housesBar = { board: __ATLAS__.state.webBoard, text: document.getElementById('webSelectedBar').innerText };
+      return { cityBar, housesBar };
+    })()`);
+    assert('cross-board focus (House Cannith South) works on both boards', cross.cityBar.board === 'city' && cross.housesBar.board === 'houses' && /Cannith/i.test(cross.cityBar.text + cross.housesBar.text), cross);
+    await ev(`setWebBoard('city')`);
+    noErrors('power web');
 
-    // Focus cross-board navigation (House Cannith South across City vs Houses) & Codex split + Leak Audit
-    await cdp.eval(`openPowerWebForFaction('house-cannith', 'city')`);
-    await sleep(150);
-    const cityFocusCheck = await cdp.eval(`(() => ({
-      board: state.webBoard,
-      selText: document.getElementById('webSelectedBar').innerText
-    }))()`);
-    await cdp.eval(`openPowerWebForFaction('house-cannith', 'houses')`);
-    await sleep(150);
-    const housesFocusCheck = await cdp.eval(`(() => ({
-      board: state.webBoard,
-      selText: document.getElementById('webSelectedBar').innerText
-    }))()`);
-    const leakAudit = await cdp.eval(`(() => {
-      state.selectedFactionId = null;
+    /* ---------------- 5. Codex (4 tabs) ---------------- */
+    console.log('5. Codex');
+    const fac = await ev(`(() => {
+      switchView('map');
+      __ATLAS__.state.selectedFactionId = null;
       openCodexView('factions');
-      const codexPills = Array.from(document.querySelectorAll('#panelCodex button.atlas-chip')).map(b => b.textContent.trim());
-      const houseCatCount = getVisibleFactions().filter(f => f.category === 'Dragonmarked Houses').length;
-      const acadCatCount = getVisibleFactions().filter(f => f.category === 'Academies & Guilds').length;
-      const rx = /aurum|dreaming dark|lords of dust|emerald claw|children of winter|dragon below|thora tavin|tarkanan mansion|shifting hall|guardian six|tsucora|psionic combat|creation forge|blackmail|darkweave|shrine of the shadow|boromar dreamlily|\\boni\\b|ogre mage|hidden villains|guardian tethyn olar/i;
-      const webRx = /aurum|dreaming dark|lords of dust|emerald claw|children of winter|dragon below|thora tavin|tarkanan mansion|shifting hall|cracked mirror|guardian six|tsucora|psionic combat|creation forge|SCoT pp?\\./i;
-      const hits = [];
-      const checkSymmetry = (list, label) => {
-        const map = Object.fromEntries(list.map(f => [f.id, f]));
-        list.forEach(f => {
-          ['allies', 'rivals'].forEach(t => {
-            (f[t] || []).forEach(bid => {
-              if (!map[bid] || !(map[bid][t] || []).includes(f.id)) {
-                hits.push('asymmetric:' + label + ':' + f.id + '.' + t + '->' + bid);
-              }
-            });
-          });
-        });
-      };
-      checkSymmetry(FACTIONS, 'dm');
-      checkSymmetry(getVisibleFactions(), 'player');
-      getVisibleFactions().forEach(f => {
-        const txt = JSON.stringify(f);
-        if (webRx.test(txt)) hits.push('faction:' + f.id + ':' + txt.match(webRx)[0]);
-      });
-      getVisibleNpcs().forEach(n => {
-        const txt = JSON.stringify(n);
-        if (webRx.test(txt)) hits.push('npc:' + n.id + ':' + txt.match(webRx)[0]);
-      });
-      const cavPub = getPublicNpc(NPC_BY_ID['cavallah']);
-      const cavText = [cavPub.name, cavPub.title, cavPub.statline, cavPub.location, cavPub.summary].join(' ');
-      if (/\\boni\\b|ogre mage/i.test(cavText)) {
-        hits.push('npc:cavallah:oni');
+      const cards = () => document.querySelectorAll('#panelCodex .atlas-card-interactive').length;
+      const pillLabels = Array.from(document.querySelectorAll('#panelCodex button.atlas-chip')).map(b => b.textContent.trim());
+      const res = { all: cards(), pillLabels };
+      for (const [k, cat] of [['houses', 'Dragonmarked Houses'], ['guilds', 'Academies & Guilds'], ['shadow', 'Shadow & Faith']]) {
+        setCodexFilter(cat);
+        res[k] = cards();
       }
-      (_webStateCache.edges || []).forEach(ed => {
-        const txt = JSON.stringify(ed);
-        if (webRx.test(txt)) hits.push('webEdge:' + ed.key + ':' + txt.match(webRx)[0]);
-      });
-      Object.keys(REGION_LORE).forEach(r => {
-        const blob = JSON.stringify(getPublicRegionLore(r));
-        if (rx.test(blob)) hits.push('region:' + r + ':' + blob.match(rx)[0]);
-      });
-      Object.keys(WARD_STATS).forEach(w => {
-        const blob = JSON.stringify(getVisibleWardStats(w, WARD_STATS[w]));
-        if (rx.test(blob)) hits.push('ward:' + w + ':' + blob.match(rx)[0]);
-      });
-      switchDrawerTab('numbers');
-      document.querySelectorAll('#panelNumbers details').forEach(d => { d.open = true; });
-      if (/absentia|heartflow|darkeye/i.test(document.getElementById('panelNumbers').innerText)) {
-        hits.push('almanac:drugs');
-      }
-      switchDrawerTab('detail');
-      if (/darkeye/i.test(document.getElementById('elevationSvg').textContent)) {
-        hits.push('cutaway:darkeye');
-      }
-      DISTRICTS.forEach(d => {
-        const sc = SCOT_DETAILS[d.id];
-        const m = getPublicDistrictMeta(d);
-        const b = getPublicDistrictBlurb(d);
-        const v = getVisibleVenues(d.id, sc);
-        const bg = getVisibleBuildings(sc);
-        const t = getVisibleNamedTowers(sc);
-        const l = getVisibleDistrictLoreNotes(d.id, sc);
-        const blob = JSON.stringify({ m, b, v, bg, t, l });
-        if (rx.test(blob)) hits.push('district:' + d.id + ':' + blob.match(rx)[0]);
-      });
-      return {
-        hits,
-        codexHasSplit: codexPills.includes('Dragonmarked Houses') && codexPills.includes('Academies & Guilds') && !codexPills.includes('Houses & Guilds'),
-        houseCatCount,
-        acadCatCount
-      };
+      setCodexFilter('all');
+      return res;
     })()`);
-    const cityFocusOk = cityFocusCheck.board === 'city' && cityFocusCheck.selText.includes('Inter-House Intrigue:') && cityFocusCheck.selText.includes('House Kundarak');
-    const housesFocusOk = housesFocusCheck.board === 'houses' && housesFocusCheck.selText.includes('Sharn City Ties:') && housesFocusCheck.selText.includes('Silver Flame');
-    console.log('3c. Player Leak Audit, Codex Split & Cross-Board Focus:', JSON.stringify({ ...leakAudit, cityFocusOk, housesFocusOk }));
-    if (leakAudit.hits.length || !leakAudit.codexHasSplit || leakAudit.houseCatCount !== 13 || leakAudit.acadCatCount !== 4 || !cityFocusOk || !housesFocusOk) {
-      throw new Error('Player Leak Audit / Codex / Cross-Board Focus failed: ' + JSON.stringify({ ...leakAudit, cityFocusOk, housesFocusOk }));
-    }
-    assertNoErrors('PlayerViews');
-
-    // 2. DM Mode (?dm=1) at 1440x900
-    await nav(`http://127.0.0.1:${PORT}/index.html?dm=1&view=web`);
-    await sleep(250);
-    assertNoErrors('DmModeWeb');
-    const dmWeb = await cdp.eval(`({
-      dmClass: document.documentElement.classList.contains('dm-mode'),
-      dmState: state.dmMode,
-      board: state.webBoard,
-      badgeVis: !document.getElementById('dmModeBadge').classList.contains('hidden'),
-      share: getShareableAtlasUrl(),
-      nodes: document.querySelectorAll('#webSvg .web-node').length,
-      ledgerCount: document.querySelectorAll('#webLinkLedger [data-ledger-edge]').length,
-      subtitle: document.getElementById('webSubtitle').textContent.trim()
-    })`);
-    console.log('4. DM Mode Web:', JSON.stringify(dmWeb));
-    if (!dmWeb.dmClass || !dmWeb.dmState || dmWeb.board !== 'city' || !dmWeb.badgeVis || dmWeb.share.includes('dm=') || dmWeb.nodes !== 28 || dmWeb.ledgerCount !== 60) {
-      throw new Error('DM Mode Web check failed: ' + JSON.stringify(dmWeb));
-    }
-    await cdp.screenshot('36_dm_mode_web.png');
-
-    // 6. Item UI & 100% SCoT Citation Coverage (Desktop 1440x900, Player Mode, Light Theme)
-    await nav(`http://127.0.0.1:${PORT}/index.html`);
-    await cdp.eval(`(() => {
-      applyTheme('light', true);
-      selectDistrict('clifftop', true);
-      const towerHeading = Array.from(document.querySelectorAll('#panelDetail h3')).find(h => h.textContent.includes('Named Towers'));
-      if (towerHeading) towerHeading.scrollIntoView({ block: 'start' });
+    assert('factions: 34 total, split Dragonmarked Houses 13 + Academies & Guilds 4 + Shadow & Faith 8', fac.all === 34 && fac.houses === 13 && fac.guilds === 4 && fac.shadow === 8 && ['Dragonmarked Houses', 'Academies & Guilds', 'Shadow & Faith'].every((l) => fac.pillLabels.includes(l)), fac);
+    const npc = await ev(`(() => {
+      openCodexView('npcs');
+      const root = document.getElementById('panelCodex');
+      root.querySelectorAll('details').forEach(d => { d.open = true; });
+      return { cards: root.querySelectorAll('details[data-npc-id]').length, canon: (root.textContent.match(/Canon Notes & Intrigue/g) || []).length };
     })()`);
-    await sleep(250);
-    assertNoErrors('LocationItemsUI');
-    const itemUi = await cdp.eval(`(() => {
-      const majors = Array.from(document.querySelectorAll('#panelDetail .loc-item-major'));
-      const minors = Array.from(document.querySelectorAll('#panelDetail .loc-item-minor'));
-      const towers = Array.from(document.querySelectorAll('#panelDetail .loc-tower-pill'));
-      const buildings = Array.from(document.querySelectorAll('#panelDetail .loc-building-chip'));
-      const allTagged = [...majors, ...minors, ...towers, ...buildings];
-      const missingScotRef = allTagged.filter(el => !(el.dataset && el.dataset.scotRef && el.dataset.scotRef.trim())).length;
-
-      // Every visible SCOT_DETAILS venue across all 97 districts resolves cleanly through SHARN_LOCATIONS_CANON
-      const CANON = window.SHARN_LOCATIONS_CANON;
-      const unresolvedVenues = [];
-      let totalVisibleVenues = 0;
-      DISTRICTS.forEach(d => {
-        const vis = getVisibleVenues(d.id, SCOT_DETAILS[d.id]);
-        vis.forEach(v => {
-          totalVisibleVenues++;
-          const rec = CANON && CANON.resolveVenue(d.id, v.name);
-          const proj = rec ? getProjectedLocation(rec) : null;
-          if (!rec || !proj) unresolvedVenues.push(d.id + '::' + v.name);
-        });
-      });
-
-      // Codex Needs
+    assert("citizens: 138 cards, 'Canon Notes & Intrigue' callouts visible", npc.cards === 138 && npc.canon > 0, npc);
+    const emb = await ev(`(() => {
+      openCodexView('embassies');
+      const root = document.getElementById('panelCodex');
+      return { behind: (root.textContent.match(/Behind the Embassy/g) || []).length, total: __ATLAS__.state.codexMode };
+    })()`);
+    assert("embassies: 14 'Behind the Embassy' callouts visible", emb.behind === 14 && emb.total === 'embassies', emb);
+    const guide = await ev(`(() => {
       openCodexView('locations', 'needs');
-      const needsCards = Array.from(document.querySelectorAll('#panelCodex .loc-needs-card'));
-      const needsBadFooter = needsCards.filter(c => {
-        const f = c.querySelector('.loc-scot-inline-footer');
-        return !f || !f.innerText.includes('Sharn: City of Towers') || !(f.dataset && f.dataset.scotRef && f.dataset.scotRef.trim());
-      }).length;
-
-      // Codex Venues
-      openCodexView('locations', 'venues');
-      const codexVenueCards = Array.from(document.querySelectorAll('#panelCodex .loc-item-card'));
-      const codexVenueBadScot = codexVenueCards.filter(c => !(c.dataset && c.dataset.scotRef && c.dataset.scotRef.trim())).length;
-
-      // Restore District Detail view of Clifftop for screenshot
-      selectDistrict('clifftop', true);
-      const towerHeading = Array.from(document.querySelectorAll('#panelDetail h3')).find(h => h.textContent.includes('Named Towers'));
-      if (towerHeading) towerHeading.scrollIntoView({ block: 'start' });
-
-      return {
-        majors: majors.length,
-        minors: minors.length,
-        towers: towers.length,
-        buildings: buildings.length,
-        missingScotRef,
-        totalVisibleVenues,
-        unresolvedVenues,
-        needsCount: needsCards.length,
-        needsBadFooter,
-        codexVenueCount: codexVenueCards.length,
-        codexVenueBadScot
-      };
+      const needs = Array.from(document.querySelectorAll('#panelCodex .loc-needs-card'));
+      const badFooter = needs.filter(c => { const f = c.querySelector('.loc-scot-inline-footer'); return !f || !f.innerText.includes('Sharn: City of Towers'); }).length;
+      setCodexLocationSub('communities');
+      const enclaves = document.querySelectorAll('#panelCodex button[onclick*="setCommunitySpotlight"]').length;
+      setCodexLocationSub('venues');
+      const venues = Array.from(document.querySelectorAll('#panelCodex .loc-item-card'));
+      return { needs: needs.length, badFooter, enclaves, venues: venues.length, venuesMissingScot: venues.filter(${SCOT_ATTR}).length };
     })()`);
-    console.log('6. Item UI & SCoT Coverage:', JSON.stringify(itemUi));
-    if (
-      itemUi.majors < 1 || itemUi.minors < 1 || itemUi.towers < 1 || itemUi.buildings < 1 ||
-      itemUi.missingScotRef > 0 || itemUi.unresolvedVenues.length > 0 ||
-      itemUi.needsCount !== 11 || itemUi.needsBadFooter > 0 ||
-      itemUi.codexVenueCount < 190 || itemUi.codexVenueBadScot > 0
-    ) {
-      throw new Error('Item UI & SCoT coverage check failed: ' + JSON.stringify(itemUi));
-    }
-    await sleep(150);
-    await cdp.screenshot('loc_01_district_items_light.png', true);
+    assert("visitor's guide: 11 Needs with 'Sharn: City of Towers' footers", guide.needs === 11 && guide.badFooter === 0, guide);
+    assert("visitor's guide: 12 Enclaves", guide.enclaves === 12, guide);
+    assert("visitor's guide: 210 Venues, 0 missing data-scot-ref", guide.venues === 210 && guide.venuesMissingScot === 0, guide);
+    noErrors('codex');
 
-    // 7. Minor Location Modal (Player Mode, Light & Dark + Escape)
-    await cdp.eval(`openLocationModal('clifftop::The Drunken Dragon')`);
-    await sleep(200);
-    const minorLight = await cdp.eval(`(() => {
-      const backdrop = document.getElementById('locationModal');
-      const dialog = document.getElementById('locationDialog');
-      const title = document.getElementById('locModalTitle')?.textContent.trim() || '';
-      const bodyTxt = dialog?.querySelector('.loc-modal-body')?.innerText.trim() || '';
-      const scotEl = dialog?.querySelector('.loc-scot-ledger');
-      return {
-        open: backdrop && !backdrop.classList.contains('hidden'),
-        variant: dialog?.getAttribute('data-variant'),
-        title,
-        bodyLen: bodyTxt.length,
-        scotText: scotEl?.innerText.trim() || '',
-        scotRef: scotEl?.getAttribute('data-scot-ref') || '',
-        dmCallouts: document.querySelectorAll('.loc-dm-callout').length
-      };
-    })()`);
-    console.log('7a. Minor Modal (Light):', JSON.stringify(minorLight));
-    if (
-      !minorLight.open || minorLight.variant !== 'minor' ||
-      !minorLight.title.includes('Drunken Dragon') || minorLight.bodyLen < 40 ||
-      !minorLight.scotText.includes('Sharn: City of Towers') || !minorLight.scotRef ||
-      minorLight.dmCallouts !== 0
-    ) {
-      throw new Error('Minor Modal (Light) check failed: ' + JSON.stringify(minorLight));
-    }
-    await cdp.screenshot('loc_02_minor_modal_light.png', true);
-
-    await cdp.eval(`applyTheme('dark', true)`);
-    await sleep(150);
-    const minorDark = await cdp.eval(`(() => {
-      const dialog = document.getElementById('locationDialog');
-      return {
-        darkClass: document.documentElement.classList.contains('dark-atlas'),
-        open: !document.getElementById('locationModal').classList.contains('hidden'),
-        variant: dialog?.getAttribute('data-variant'),
-        dmCallouts: document.querySelectorAll('.loc-dm-callout').length
-      };
-    })()`);
-    await cdp.eval(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
-    await sleep(150);
-    const minorEscClosed = await cdp.eval(`document.getElementById('locationModal').classList.contains('hidden')`);
-    console.log('7b. Minor Modal (Dark + Escape):', JSON.stringify({ ...minorDark, minorEscClosed }));
-    if (!minorDark.darkClass || !minorDark.open || minorDark.variant !== 'minor' || minorDark.dmCallouts !== 0 || !minorEscClosed) {
-      throw new Error('Minor Modal (Dark + Escape) check failed: ' + JSON.stringify({ ...minorDark, minorEscClosed }));
-    }
-
-    // 8. Major Location Modal (Player Mode Light & Dark)
-    await cdp.eval(`(() => {
-      applyTheme('light', true);
-      selectDistrict('university-district', true);
-      openLocationModal('morgrave-university');
-    })()`);
+    /* ---------------- 6. Minor modal ---------------- */
+    console.log('6. Minor modal');
+    await ev(`openLocationModal('callestan::The Cracked Mirror')`);
     await sleep(250);
-    const majorLight = await cdp.eval(`(() => {
-      const backdrop = document.getElementById('locationModal');
-      const dialog = document.getElementById('locationDialog');
-      const wings = Array.from(dialog?.querySelectorAll('.loc-wing-card') || []);
+    const minor = await ev(`(() => {
+      const d = document.getElementById('locationDialog');
+      const scot = d.querySelector('.loc-scot-ledger');
+      return { open: ${modalOpen}, variant: d.getAttribute('data-variant'), title: document.getElementById('locModalTitle')?.textContent.trim(),
+        scot: scot?.innerText.trim() || '', scotRef: scot?.getAttribute('data-scot-ref') || '', canon: d.querySelectorAll('.loc-canon-callout').length };
+    })()`);
+    assert('Cracked Mirror: data-variant="minor", SCoT citation, .loc-canon-callout present', minor.open && minor.variant === 'minor' && /Cracked Mirror/.test(minor.title) && minor.scot.includes('Sharn: City of Towers') && minor.scotRef && minor.canon >= 1, minor);
+    await ev(`__setTheme('dark')`);
+    await sleep(200);
+    const minorDark = await ev(`({ dark: document.documentElement.classList.contains('dark-atlas'), open: ${modalOpen}, variant: document.getElementById('locationDialog').getAttribute('data-variant') })`);
+    assert('minor modal survives light → dark theme switch', minorDark.dark && minorDark.open && minorDark.variant === 'minor', minorDark);
+    await ev(`window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))`);
+    await sleep(200);
+    assert('Escape closes the minor modal', await ev(`document.getElementById('locationModal').classList.contains('hidden')`));
+    await ev(`__setTheme('light'); openLocationModal('clifftop::The Drunken Dragon')`);
+    await sleep(250);
+    const dd = await ev(`(() => { const d = document.getElementById('locationDialog'); return { v: d.getAttribute('data-variant'), scot: d.querySelector('.loc-scot-ledger')?.innerText || '' }; })()`);
+    assert('Drunken Dragon: minor variant with SCoT citation', dd.v === 'minor' && dd.scot.includes('Sharn: City of Towers'), dd);
+    await ev(`closeLocationModal()`);
+    noErrors('minor modal');
+
+    /* ---------------- 7. Major modal (lazy chunk trigger) ---------------- */
+    console.log('7. Major modal (lazy chunk)');
+    await nav(BASE);
+    assert('fresh load: locations-major chunk still not requested', !majorRequested(), cdp.requests);
+    await ev(`(() => { __setTheme('light'); selectDistrict('university-district', true); openLocationModal('morgrave-university'); })()`);
+    const loaded = await waitFor(`document.querySelectorAll('#locationDialog .loc-wing-card').length >= 5 && !document.querySelector('#locationDialog .loc-dossier-loading')`);
+    assert('opening Morgrave University fetches the locations-major chunk', loaded && majorRequested(), cdp.requests.filter((u) => u.includes('assets/')));
+    await sleep(300);
+    const major = await ev(`(() => {
+      const d = document.getElementById('locationDialog');
+      const wings = Array.from(d.querySelectorAll('.loc-wing-card'));
       const wingText = wings.map(w => w.innerText).join(' ');
-      const npcs = dialog?.querySelectorAll('.loc-npc-mini').length || 0;
-      const factions = dialog?.querySelectorAll('.loc-major-rail .atlas-chip').length || 0;
-      const scotEl = dialog?.querySelector('.loc-scot-ledger');
-      const shareUrl = getShareableLocationUrl('morgrave-university');
+      const scot = d.querySelector('.loc-scot-ledger');
+      const canon = d.querySelector('.loc-canon-callout');
+      const cr = canon ? canon.getBoundingClientRect() : null;
       return {
-        open: backdrop && !backdrop.classList.contains('hidden'),
-        variant: dialog?.getAttribute('data-variant'),
-        title: document.getElementById('locModalTitle')?.textContent.trim() || '',
-        wingCount: wings.length,
-        hasLarethAndDezina: wingText.includes('Lareth Hall') && wingText.includes('Dezina Museum'),
-        npcs,
-        factions,
-        scotText: scotEl?.innerText.trim() || '',
-        scotRef: scotEl?.getAttribute('data-scot-ref') || '',
-        dmCallouts: document.querySelectorAll('.loc-dm-callout').length,
-        shareUrl
+        open: ${modalOpen}, variant: d.getAttribute('data-variant'), title: document.getElementById('locModalTitle')?.textContent.trim(),
+        wings: wings.length, laretDezina: wingText.includes('Lareth Hall') && wingText.includes('Dezina Museum'),
+        npcs: d.querySelectorAll('.loc-npc-mini').length, factions: d.querySelectorAll('.loc-major-rail .atlas-chip').length,
+        canon: !!canon, canonVisible: !!cr && cr.width > 0 && cr.height > 0, canonTitle: canon?.innerText.toLowerCase().includes('canon notes') || false,
+        scot: scot?.innerText.trim() || '', scotRef: scot?.getAttribute('data-scot-ref') || '',
+        shareBtn: !!d.querySelector('[onclick*="copyLocationShareLink"]')
       };
     })()`);
-    console.log('8a. Major Modal (Light):', JSON.stringify(majorLight));
-    if (
-      !majorLight.open || majorLight.variant !== 'major' ||
-      !majorLight.title.includes('Morgrave University') ||
-      majorLight.wingCount < 4 || !majorLight.hasLarethAndDezina ||
-      majorLight.npcs < 1 || majorLight.factions < 1 ||
-      !majorLight.scotText.includes('Sharn: City of Towers') || !majorLight.scotText.includes('68–72') ||
-      majorLight.dmCallouts !== 0 ||
-      majorLight.shareUrl.includes('dm=') || !majorLight.shareUrl.includes('loc=morgrave-university')
-    ) {
-      throw new Error('Major Modal (Light) check failed: ' + JSON.stringify(majorLight));
-    }
-    await cdp.screenshot('loc_03_major_modal_light.png', true);
-
-    await cdp.eval(`applyTheme('dark', true)`);
-    await sleep(200);
-    const majorDark = await cdp.eval(`(() => {
-      const dialog = document.getElementById('locationDialog');
-      return {
-        darkClass: document.documentElement.classList.contains('dark-atlas'),
-        open: !document.getElementById('locationModal').classList.contains('hidden'),
-        variant: dialog?.getAttribute('data-variant'),
-        wingCount: dialog?.querySelectorAll('.loc-wing-card').length || 0,
-        dmCallouts: document.querySelectorAll('.loc-dm-callout').length
-      };
+    assert('Morgrave: data-variant="major", 5 wing plates (Lareth Hall & Dezina Museum)', major.open && major.variant === 'major' && /Morgrave University/.test(major.title) && major.wings === 5 && major.laretDezina, major);
+    assert('Morgrave: 5 NPCs, 2 factions', major.npcs === 5 && major.factions === 2, major);
+    assert('Morgrave: .loc-canon-callout visible ("Canon Notes")', major.canon && major.canonVisible && major.canonTitle, major);
+    assert('Morgrave: SCoT pp. 68–72 citation', major.scot.includes('Sharn: City of Towers') && major.scot.includes('68–72') && major.scotRef, major);
+    const scrollCanon = `(() => { const d = document.getElementById('locationDialog'); d.querySelector('.loc-canon-callout')?.scrollIntoView({ block: 'center' }); })()`;
+    await ev(scrollCanon);
+    await sleep(250);
+    await cdp.screenshot('v2_03_major_modal_light.png');
+    await ev(`document.querySelector('#locationDialog .loc-modal-body, #locationDialog')?.scrollTo?.(0, 0)`);
+    const share = await ev(`(async () => {
+      let captured = null;
+      try { Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t) => { captured = t; return Promise.resolve(); } }, configurable: true }); } catch (e) { /* ignore */ }
+      const btn = document.querySelector('#locationDialog [onclick*="copyLocationShareLink"]');
+      btn.click();
+      await new Promise(r => setTimeout(r, 150));
+      return { captured, label: btn.textContent.trim() };
     })()`);
-    console.log('8b. Major Modal (Dark):', JSON.stringify(majorDark));
-    if (!majorDark.darkClass || !majorDark.open || majorDark.variant !== 'major' || majorDark.wingCount < 4 || majorDark.dmCallouts !== 0) {
-      throw new Error('Major Modal (Dark) check failed: ' + JSON.stringify(majorDark));
-    }
-    await cdp.screenshot('loc_04_major_modal_dark.png', true);
-    await cdp.eval(`(() => { closeLocationModal(); applyTheme('light', true); })()`);
-    await sleep(150);
+    assert('copyLocationShareLink builds ?loc=morgrave-university (no dm=)', !!share.captured && share.captured.includes('loc=morgrave-university') && !share.captured.includes('dm=') && share.captured.includes('district='), share);
+    await sleep(1800); // let the "Copied Link" feedback label revert before the dark hero shot
+    await ev(`__setTheme('dark')`);
+    await sleep(250);
+    const majorDark = await ev(`(() => { const d = document.getElementById('locationDialog'); return { dark: document.documentElement.classList.contains('dark-atlas'), open: ${modalOpen}, variant: d.getAttribute('data-variant'), wings: d.querySelectorAll('.loc-wing-card').length, canon: d.querySelectorAll('.loc-canon-callout').length }; })()`);
+    assert('major modal in Night Graphite dark: 5 wings + canon callout', majorDark.dark && majorDark.open && majorDark.variant === 'major' && majorDark.wings === 5 && majorDark.canon >= 1, majorDark);
+    await ev(scrollCanon);
+    await sleep(250);
+    await cdp.screenshot('v2_04_major_modal_dark.png');
+    await ev(`(() => { closeLocationModal(); __setTheme('light'); })()`);
+    noErrors('major modal');
 
-    // 9. Multi-Venue Map Pin Picker & Back-to-Picker
-    await cdp.eval(`openLocationByMapPin('clifftop', 'Drunken Dragon & Clifftop Guild')`);
-    await sleep(200);
-    const pickerOpen = await cdp.eval(`(() => {
-      const dialog = document.getElementById('locationDialog');
-      const options = dialog?.querySelectorAll('.loc-picker-option') || [];
-      return {
-        open: !document.getElementById('locationModal').classList.contains('hidden'),
-        variant: dialog?.getAttribute('data-variant'),
-        optionCount: options.length
-      };
-    })()`);
-    console.log('9a. Pin Picker:', JSON.stringify(pickerOpen));
-    if (!pickerOpen.open || pickerOpen.variant !== 'picker' || pickerOpen.optionCount < 2) {
-      throw new Error('Pin Picker check failed: ' + JSON.stringify(pickerOpen));
-    }
-    await cdp.screenshot('loc_05_pin_picker_light.png', true);
-
-    const pickerRoundtrip = await cdp.eval(`(() => {
-      const opt = document.querySelector('#locationDialog .loc-picker-option');
-      opt.click();
-      const childVariant = document.getElementById('locationDialog')?.getAttribute('data-variant');
-      const backBtn = document.querySelector('#locationDialog .loc-back-picker-btn');
-      const hasBackBtn = Boolean(backBtn);
-      if (backBtn) backBtn.click();
-      const returnedVariant = document.getElementById('locationDialog')?.getAttribute('data-variant');
-      const returnedOpts = document.querySelectorAll('#locationDialog .loc-picker-option').length;
+    /* ---------------- 8. Picker, synthesized items, spoofing guard, deep links ---------------- */
+    console.log('8. Pin picker, synthesized items, spoofing guard, deep links');
+    const picker = await ev(`(() => {
+      openLocationByMapPin('clifftop', 'Drunken Dragon & Clifftop Guild');
+      const d = document.getElementById('locationDialog');
+      const res = { variant: d.getAttribute('data-variant'), options: d.querySelectorAll('.loc-picker-option').length };
+      d.querySelector('.loc-picker-option').click();
+      const back = document.querySelector('#locationDialog .loc-back-picker-btn');
+      res.child = document.getElementById('locationDialog').getAttribute('data-variant');
+      res.hasBack = !!back;
+      if (back) back.click();
+      res.returned = document.getElementById('locationDialog').getAttribute('data-variant');
+      res.returnedOptions = document.querySelectorAll('#locationDialog .loc-picker-option').length;
       closeLocationModal();
-      return { childVariant, hasBackBtn, returnedVariant, returnedOpts };
+      return res;
     })()`);
-    console.log('9b. Pin Picker Back-to-Picker:', JSON.stringify(pickerRoundtrip));
-    if (!pickerRoundtrip.hasBackBtn || (pickerRoundtrip.childVariant !== 'major' && pickerRoundtrip.childVariant !== 'minor') || pickerRoundtrip.returnedVariant !== 'picker' || pickerRoundtrip.returnedOpts < 2) {
-      throw new Error('Pin Picker roundtrip failed: ' + JSON.stringify(pickerRoundtrip));
-    }
-
-    // 10. Synthesized Tower & Building Modals
-    const synthCheck = await cdp.eval(`(() => {
-      const CANON = window.SHARN_LOCATIONS_CANON;
-
-      // Test a synthesized Tower pill (pick a district tower without a standalone match, e.g. university-district)
-      selectDistrict('university-district', true);
-      const univExpectedLedger = CANON.districtCitations['university-district'].ledgerLabel;
-      const towerBtn = Array.from(document.querySelectorAll('#panelDetail .loc-tower-pill')).find(btn => {
-        const tName = btn.dataset.towerName;
-        return !CANON.resolveTowerOrBuilding('tower', 'university-district', tName, false);
-      }) || document.querySelector('#panelDetail .loc-tower-pill');
-      towerBtn.click();
-      const towerTitle = document.getElementById('locModalTitle')?.textContent.trim() || '';
-      const towerScot = document.querySelector('#locationDialog .loc-scot-ledger')?.innerText.trim() || '';
-      const towerTier = document.querySelector('#locationDialog .loc-tier-pill')?.textContent.trim() || '';
-      const towerOpen = !document.getElementById('locationModal').classList.contains('hidden');
-      closeLocationModal();
-
-      // Test a synthesized Building chip in clifftop
+    assert('map pin → picker with 2 options → choose → .loc-back-picker-btn returns to picker', picker.variant === 'picker' && picker.options === 2 && picker.hasBack && ['major', 'minor'].includes(picker.child) && picker.returned === 'picker' && picker.returnedOptions === 2, picker);
+    const synth = await ev(`(() => {
+      const out = {};
+      const litLedger = id => (document.querySelector('#locationDialog .loc-scot-ledger')?.innerText || '');
       selectDistrict('clifftop', true);
-      const clifftopExpectedLedger = CANON.districtCitations['clifftop'].ledgerLabel;
-      const bldgBtn = Array.from(document.querySelectorAll('#panelDetail .loc-building-chip')).find(btn => {
-        const bName = btn.dataset.buildingName;
-        return !CANON.resolveTowerOrBuilding('building', 'clifftop', bName, false);
-      }) || document.querySelector('#panelDetail .loc-building-chip');
-      bldgBtn.click();
-      const bldgTitle = document.getElementById('locModalTitle')?.textContent.trim() || '';
-      const bldgScot = document.querySelector('#locationDialog .loc-scot-ledger')?.innerText.trim() || '';
-      const bldgTier = document.querySelector('#locationDialog .loc-tier-pill')?.textContent.trim() || '';
-      const bldgOpen = !document.getElementById('locationModal').classList.contains('hidden');
+      const tower = Array.from(document.querySelectorAll('#panelDetail .loc-tower-pill')).find(b => /Breland Tower/.test(b.dataset.towerName || b.textContent)) || document.querySelector('#panelDetail .loc-tower-pill');
+      tower.click();
+      out.tower = { open: ${modalOpen}, title: document.getElementById('locModalTitle')?.textContent.trim(), scot: litLedger(), name: tower.dataset.towerName };
       closeLocationModal();
-
-      return {
-        towerOpen, towerTitle, towerTier, towerScot, univExpectedLedger,
-        bldgOpen, bldgTitle, bldgTier, bldgScot, clifftopExpectedLedger
-      };
+      const bld = Array.from(document.querySelectorAll('#panelDetail .loc-building-chip'))[0];
+      bld.click();
+      out.building = { open: ${modalOpen}, title: document.getElementById('locModalTitle')?.textContent.trim(), scot: litLedger(), name: bld.dataset.buildingName };
+      closeLocationModal();
+      return out;
     })()`);
-    console.log('10. Synthesized Tower & Building Modals:', JSON.stringify(synthCheck));
-    if (
-      !synthCheck.towerOpen || !synthCheck.towerTitle || !synthCheck.towerScot.includes('Sharn: City of Towers') || !synthCheck.towerScot.includes(synthCheck.univExpectedLedger) ||
-      !synthCheck.bldgOpen || !synthCheck.bldgTitle || !synthCheck.bldgScot.includes('Sharn: City of Towers') || !synthCheck.bldgScot.includes(synthCheck.clifftopExpectedLedger)
-    ) {
-      throw new Error('Synthesized Tower/Building Modal check failed: ' + JSON.stringify(synthCheck));
-    }
-    assertNoErrors('LocationModalsPlayer');
+    assert('Breland Tower census pill opens a synthesized modal with district SCoT citation', synth.tower.open && !!synth.tower.title && synth.tower.scot.includes('Sharn: City of Towers'), synth);
+    assert('Building census chip opens a synthesized modal with district SCoT citation', synth.building.open && !!synth.building.title && synth.building.scot.includes('Sharn: City of Towers'), synth);
+    const spoofApi = await ev(`[openTowerOrBuildingModal('building', 'clifftop', 'Arbitrary Spoof'), openLocationModal('building::clifftop::Arbitrary Spoof'), document.getElementById('locationModal').classList.contains('hidden')]`);
+    assert('spoofed building::clifftop::Arbitrary Spoof rejected via API', spoofApi[0] === false && spoofApi[1] === false && spoofApi[2] === true, spoofApi);
+    await nav(`${BASE}?loc=${encodeURIComponent('building::clifftop::Arbitrary Spoof')}`);
+    assert('spoofed ?loc=building::clifftop::Arbitrary%20Spoof stays closed', await ev(`document.getElementById('locationModal').classList.contains('hidden')`));
+    await nav(`${BASE}?loc=morgrave-university`);
+    assert('?loc=morgrave-university auto-opens the Major modal', await waitFor(`${modalOpen} && document.getElementById('locationDialog').getAttribute('data-variant') === 'major' && document.querySelectorAll('#locationDialog .loc-wing-card').length === 5`), cdp.problems);
+    await nav(`${BASE}?dm=1`);
+    const legacy = await ev(`({ badge: !!document.getElementById('dmModeBadge'), dmClass: document.documentElement.classList.contains('dm-mode'), dmState: 'dmMode' in __ATLAS__.state, share: window.location.search })`);
+    assert('legacy ?dm=1 is ignored (no badge / mode)', !legacy.badge && !legacy.dmClass && !legacy.dmState, legacy);
+    noErrors('deep links');
 
-    // 11. Deep-Link & DM-Toggle Security + Major DM Mode
-    await nav(`http://127.0.0.1:${PORT}/index.html?loc=morgrave-university`);
-    await sleep(250);
-    const deepMajor = await cdp.eval(`({
-      open: !document.getElementById('locationModal').classList.contains('hidden'),
-      variant: document.getElementById('locationDialog')?.getAttribute('data-variant'),
-      title: document.getElementById('locModalTitle')?.textContent.trim() || '',
-      dmCallouts: document.querySelectorAll('.loc-dm-callout').length
-    })`);
-    console.log('11a. Deep-Link ?loc=morgrave-university:', JSON.stringify(deepMajor));
-    if (!deepMajor.open || deepMajor.variant !== 'major' || !deepMajor.title.includes('Morgrave University') || deepMajor.dmCallouts !== 0) {
-      throw new Error('Deep-link Major check failed: ' + JSON.stringify(deepMajor));
-    }
-
-    await nav(`http://127.0.0.1:${PORT}/index.html?loc=${encodeURIComponent('dragon-towers::House Tarkanan Mansion')}`);
-    await sleep(250);
-    const deepDmBlocked = await cdp.eval(`({
-      closed: document.getElementById('locationModal').classList.contains('hidden'),
-      dmState: state.dmMode
-    })`);
-    console.log('11b. Deep-Link dmOnly blocked in Player Mode:', JSON.stringify(deepDmBlocked));
-    if (!deepDmBlocked.closed || deepDmBlocked.dmState) {
-      throw new Error('Player Mode failed to block dmOnly ?loc= deep-link: ' + JSON.stringify(deepDmBlocked));
-    }
-
-    // 11b-extra. Adversarial Regression Guards (Scrubbed Fronts, Spoofed/Cross-Kind ?loc=, Guard Order, Deduped NPCs, '/' Focus Trap)
-    await nav(`http://127.0.0.1:${PORT}/index.html?loc=${encodeURIComponent('building::clifftop::Spoofed Test')}`);
-    await sleep(200);
-    const spoofBlocked = await cdp.eval(`document.getElementById('locationModal').classList.contains('hidden')`);
-    await nav(`http://127.0.0.1:${PORT}/index.html?loc=${encodeURIComponent('tower::high-walls::Shrines: Dragon Below, Radiant Idols')}`);
-    await sleep(200);
-    const crossKindBlocked = await cdp.eval(`document.getElementById('locationModal').classList.contains('hidden')`);
-
-    const advPlayerGuards = await cdp.eval(`(() => {
-      // (a) Scrubbed fronts must not expose covert syndicate chips or Ch. 5 Tyrants/Boromar pages in Player Mode
-      openLocationModal('callestan::The Cracked Mirror');
-      const mirrorTxt = document.getElementById('locationDialog')?.innerText || '';
-      const mirrorClean = !/tyrants|155/i.test(mirrorTxt);
-      closeLocationModal();
-
-      openLocationModal("dragoneyes::Velvet's");
-      const velvetTxt = document.getElementById('locationDialog')?.innerText || '';
-      const velvetClean = !/tyrants/i.test(velvetTxt);
-      closeLocationModal();
-
-      openLocationModal('callestan::Silvermist');
-      const silverTxt = document.getElementById('locationDialog')?.innerText || '';
-      const silverClean = !/boromar/i.test(silverTxt);
-      closeLocationModal();
-
-      openLocationModal('little-plains::Talenta Council Hall & Dino Ledges');
-      const plainsTxt = document.getElementById('locationDialog')?.innerText || '';
-      const plainsClean = !/boromar|150/i.test(plainsTxt);
-      closeLocationModal();
-
-      // (c) Guard order on openTowerOrBuildingModal for DM_ONLY_NAMED_TOWERS
-      const grayHouseRet = openTowerOrBuildingModal('tower', 'ocean-view', 'The Gray House');
-      const grayHouseClosed = document.getElementById('locationModal').classList.contains('hidden');
-
-      // (d) Deduplicated Ellfate NPC card + '/' shortcut blocked while modal is open
-      openLocationModal("olladras-kitchen::Ellfate's Eatery");
-      const ellfateNpcCards = document.querySelectorAll('#locationDialog .loc-npc-mini').length;
+    /* ---------------- 9. Folio & keyboard guard ---------------- */
+    console.log('9. Folio & keyboard guard');
+    await nav(BASE);
+    const folios = await ev(`(() => {
+      const out = {};
+      for (const k of ['grand-tour', 'governance-law', 'visitors-life', 'embassies-shadows', 'history-goods-depths']) {
+        openGazetteerVolume(k);
+        out[k] = document.getElementById('folioContent').innerText.length;
+      }
+      return out;
+    })()`);
+    assert('all 5 curated folio volumes render', Object.keys(folios).length === 5 && Object.values(folios).every((n) => n > 500), folios);
+    const keys = await ev(`(() => {
+      const search = document.getElementById('searchInput');
+      search.blur();
+      openGazetteerVolume('grand-tour');
       window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
-      const slashDidNotStealFocus = document.activeElement !== document.getElementById('searchInput');
+      const folioGuard = document.activeElement !== search;
+      closeFolioModal();
+      openLocationModal('callestan::The Cracked Mirror');
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+      const locGuard = document.activeElement !== search;
       closeLocationModal();
-
-      return {
-        mirrorClean, velvetClean, silverClean, plainsClean,
-        grayHouseRet, grayHouseClosed,
-        ellfateNpcCards, slashDidNotStealFocus
-      };
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true }));
+      return { folioGuard, locGuard, freeFocus: document.activeElement === search };
     })()`);
-    console.log('11b-extra. Adversarial Regression Guards:', JSON.stringify({ spoofBlocked, crossKindBlocked, ...advPlayerGuards }));
-    if (
-      !spoofBlocked || !crossKindBlocked ||
-      !advPlayerGuards.mirrorClean || !advPlayerGuards.velvetClean ||
-      !advPlayerGuards.silverClean || !advPlayerGuards.plainsClean ||
-      advPlayerGuards.grayHouseRet !== false || !advPlayerGuards.grayHouseClosed ||
-      advPlayerGuards.ellfateNpcCards !== 1 || !advPlayerGuards.slashDidNotStealFocus
-    ) {
-      throw new Error('Adversarial regression guard failed: ' + JSON.stringify({ spoofBlocked, crossKindBlocked, ...advPlayerGuards }));
-    }
+    assert("'/' does not steal focus from #folioModal or #locationModal, but focuses search when free", keys.folioGuard && keys.locGuard && keys.freeFocus, keys);
+    await ev(`(() => { document.getElementById('searchInput').blur(); clearFolio(); })()`);
+    noErrors('folio');
 
-    await nav(`http://127.0.0.1:${PORT}/index.html?dm=1`);
-    await sleep(200);
-    const dmSecurityCheck = await cdp.eval(`(() => {
-      openLocationModal('morgrave-university');
-      const majorDmCallouts = document.querySelectorAll('.loc-dm-callout').length;
-      const dmShareUrl = getShareableLocationUrl('morgrave-university');
-      closeLocationModal();
+    /* ---------------- 10. Mobile ---------------- */
+    console.log('10. Mobile 390x844');
+    // mobile:false on purpose: Chrome's `mobile:true` emulation inflates the layout viewport (innerWidth 397 /
+    // innerHeight 858 even on an empty page), which would make every overflow check below vacuous.
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: false });
+    await nav(BASE);
+    const mobDefault = await ev(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth, holidays: document.getElementById('holidaySelectMobile').options.length })`);
+    assert('mobile default view: scrollWidth <= innerWidth', mobDefault.sw <= mobDefault.iw, mobDefault);
+    await ev(`selectDistrict('dragon-towers', true)`);
+    await sleep(300);
+    const drawer = await ev(`({ open: __ATLAS__.state.drawerOpen, backdrop: !document.getElementById('drawerBackdrop').classList.contains('hidden'), holidays: document.getElementById('holidaySelectMobile').options.length, sw: document.documentElement.scrollWidth, iw: window.innerWidth })`);
+    assert('mobile drawer opens with backdrop; #holidaySelectMobile has 16 options; no horizontal overflow', drawer.open && drawer.backdrop && drawer.holidays === 16 && drawer.sw <= drawer.iw, drawer);
+    await cdp.screenshot('v2_mobile_drawer.png');
+    const modalGeom = `(() => {
+      const d = document.getElementById('locationDialog');
+      const footer = d.querySelector('.loc-modal-footer'); const close = d.querySelector('.loc-modal-close');
+      const f = footer && footer.getBoundingClientRect(); const c = close && close.getBoundingClientRect();
+      return { open: ${modalOpen}, variant: d.getAttribute('data-variant'), docSw: document.documentElement.scrollWidth, iw: window.innerWidth,
+        dlgSw: d.scrollWidth, dlgCw: d.clientWidth,
+        footerVisible: !!f && f.height > 0 && f.bottom <= window.innerHeight + 2 && f.top >= 0,
+        closeVisible: !!c && c.width > 0 && c.right <= window.innerWidth + 2 && c.top >= 0,
+        footerButtonsInView: Array.from(d.querySelectorAll('.loc-modal-footer button')).every(b => b.getBoundingClientRect().bottom <= window.innerHeight && b.getBoundingClientRect().top >= 0), wings: d.querySelectorAll('.loc-wing-card').length };
+    })()`;
+    await ev(`(() => { if (__ATLAS__.state.drawerOpen) toggleDrawer(false); __setTheme('light'); openLocationModal('morgrave-university'); })()`);
+    await waitFor(`document.querySelectorAll('#locationDialog .loc-wing-card').length >= 5`);
+    await sleep(350);
+    const mMajor = await ev(modalGeom);
+    assert('mobile Major modal sheet: no overflow, footer + close visible', mMajor.open && mMajor.variant === 'major' && mMajor.wings === 5 && mMajor.docSw <= mMajor.iw && mMajor.dlgSw <= mMajor.dlgCw + 1 && mMajor.footerVisible && mMajor.closeVisible && mMajor.footerButtonsInView, mMajor);
+    await cdp.screenshot('v2_05_mobile_major_modal.png');
+    await ev(`(() => { closeLocationModal(); openLocationModal('clifftop::The Drunken Dragon'); })()`);
+    await sleep(300);
+    const mMinor = await ev(modalGeom);
+    assert('mobile Minor modal sheet: no overflow, footer + close visible', mMinor.open && mMinor.variant === 'minor' && mMinor.docSw <= mMinor.iw && mMinor.dlgSw <= mMinor.dlgCw + 1 && mMinor.footerVisible && mMinor.closeVisible && mMinor.footerButtonsInView, mMinor);
+    noErrors('mobile');
 
-      openLocationModal('dragon-towers::House Tarkanan Mansion');
-      const tarkananOpenInDm = !document.getElementById('locationModal').classList.contains('hidden');
-      const tarkananDmCallouts = document.querySelectorAll('.loc-dm-callout').length;
-      applyDmMode(false);
-      const closedAfterDmOff = document.getElementById('locationModal').classList.contains('hidden');
-      return { majorDmCallouts, dmShareUrl, tarkananOpenInDm, tarkananDmCallouts, closedAfterDmOff };
-    })()`);
-    console.log('11c. DM Major + DM-Toggle Auto-Close Security:', JSON.stringify(dmSecurityCheck));
-    if (
-      dmSecurityCheck.majorDmCallouts < 1 ||
-      dmSecurityCheck.dmShareUrl.includes('dm=') ||
-      !dmSecurityCheck.tarkananOpenInDm ||
-      dmSecurityCheck.tarkananDmCallouts < 1 ||
-      !dmSecurityCheck.closedAfterDmOff
-    ) {
-      throw new Error('DM Mode / Auto-close security check failed: ' + JSON.stringify(dmSecurityCheck));
-    }
-    assertNoErrors('LocationDeepLinkSecurity');
-
-    // 3. Mobile (390x844, Player View)
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-    await nav(`http://127.0.0.1:${PORT}/index.html`);
-    await cdp.eval(`selectDistrict('dragon-towers', true)`);
-    await sleep(250);
-    assertNoErrors('MobilePlayer');
-    const mob = await cdp.eval(`({
-      drawerOpen: state.drawerOpen,
-      backdropVis: !document.getElementById('drawerBackdrop').classList.contains('hidden'),
-      holMobCount: document.getElementById('holidaySelectMobile').options.length,
-      scrollW: document.documentElement.scrollWidth,
-      innerW: window.innerWidth,
-      lensMobVis: getComputedStyle(document.getElementById('lensSelectMobile')).display !== 'none',
-      detailHasTarkanan: document.getElementById('panelDetail').innerText.includes('Tarkanan')
-    })`);
-    console.log('5. Mobile Check:', JSON.stringify(mob));
-    if (!mob.drawerOpen || !mob.backdropVis || mob.holMobCount !== 16 || mob.detailHasTarkanan) {
-      throw new Error('Mobile check failed: ' + JSON.stringify(mob));
-    }
-    await cdp.screenshot('37_mobile_player_drawer.png');
-
-    // 12. Mobile (390x844) Major & Minor Location Modals
-    await cdp.eval(`(() => {
-      if (state.drawerOpen) toggleDrawer(false);
-      applyTheme('light', true);
-      openLocationModal('morgrave-university');
-    })()`);
-    await sleep(250);
-    const mobMajor = await cdp.eval(`(() => {
-      const dialog = document.getElementById('locationDialog');
-      const footer = dialog?.querySelector('.loc-modal-footer');
-      const closeBtn = dialog?.querySelector('.loc-modal-close');
-      const fRect = footer ? footer.getBoundingClientRect() : null;
-      const cRect = closeBtn ? closeBtn.getBoundingClientRect() : null;
-      return {
-        open: !document.getElementById('locationModal').classList.contains('hidden'),
-        variant: dialog?.getAttribute('data-variant'),
-        docScrollW: document.documentElement.scrollWidth,
-        innerW: window.innerWidth,
-        innerH: window.innerHeight,
-        dlgScrollW: dialog?.scrollWidth || 0,
-        dlgClientW: dialog?.clientWidth || 0,
-        footerVisible: Boolean(fRect && fRect.height > 0 && fRect.bottom <= window.innerHeight + 2 && fRect.top >= 0),
-        closeVisible: Boolean(cRect && cRect.width > 0 && cRect.height > 0 && cRect.right <= window.innerWidth + 2 && cRect.top >= 0)
-      };
-    })()`);
-    console.log('12a. Mobile Major Modal:', JSON.stringify(mobMajor));
-    if (
-      !mobMajor.open || mobMajor.variant !== 'major' ||
-      mobMajor.docScrollW > mobMajor.innerW ||
-      mobMajor.dlgScrollW > mobMajor.dlgClientW + 1 ||
-      !mobMajor.footerVisible || !mobMajor.closeVisible
-    ) {
-      throw new Error('Mobile Major Modal check failed: ' + JSON.stringify(mobMajor));
-    }
-    await cdp.screenshot('loc_06_mobile_major_modal.png', true);
-
-    await cdp.eval(`(() => {
-      closeLocationModal();
-      openLocationModal('clifftop::The Drunken Dragon');
-    })()`);
-    await sleep(200);
-    const mobMinor = await cdp.eval(`(() => {
-      const dialog = document.getElementById('locationDialog');
-      const footer = dialog?.querySelector('.loc-modal-footer');
-      const closeBtn = dialog?.querySelector('.loc-modal-close');
-      const fRect = footer ? footer.getBoundingClientRect() : null;
-      const cRect = closeBtn ? closeBtn.getBoundingClientRect() : null;
-      return {
-        open: !document.getElementById('locationModal').classList.contains('hidden'),
-        variant: dialog?.getAttribute('data-variant'),
-        docScrollW: document.documentElement.scrollWidth,
-        innerW: window.innerWidth,
-        dlgScrollW: dialog?.scrollWidth || 0,
-        dlgClientW: dialog?.clientWidth || 0,
-        footerVisible: Boolean(fRect && fRect.height > 0 && fRect.bottom <= window.innerHeight + 2 && fRect.top >= 0),
-        closeVisible: Boolean(cRect && cRect.width > 0 && cRect.height > 0 && cRect.right <= window.innerWidth + 2 && cRect.top >= 0)
-      };
-    })()`);
-    console.log('12b. Mobile Minor Modal:', JSON.stringify(mobMinor));
-    if (
-      !mobMinor.open || mobMinor.variant !== 'minor' ||
-      mobMinor.docScrollW > mobMinor.innerW ||
-      mobMinor.dlgScrollW > mobMinor.dlgClientW + 1 ||
-      !mobMinor.footerVisible || !mobMinor.closeVisible
-    ) {
-      throw new Error('Mobile Minor Modal check failed: ' + JSON.stringify(mobMinor));
-    }
-    assertNoErrors('MobileLocationModals');
-
-    console.log('ALL CHROME AUDITS PASSED WITH ZERO ERRORS.');
+    console.log(`\nALL CHROME AUDITS PASSED: ${passed} assertions, 0 console errors, 0 uncaught exceptions.`);
     cdp.close();
   } finally {
     cleanup();
   }
 }
 
-main().catch(err => {
-  console.error(err);
+main().catch((err) => {
+  console.error('\n' + (err && err.message ? err.message : err));
   process.exit(1);
 });

@@ -1,15 +1,15 @@
 # Atlas of Sharn — Location UI & Modal System Design Specification
 
-**Author:** `neon-designer` (Lead UI & Interaction Designer)  
-**Target Consumers:** `modal-builder` (Phase 2 Engineer), `canon-researcher` (Data Contract)  
-**Companion Stylesheet:** [`styles/location-modals.css`](../styles/location-modals.css)  
+**Implementation:** [`src/views/location-modals.ts`](../src/views/location-modals.ts) (renderers, modal engine, deep links), [`src/data/locations-index.ts`](../src/data/locations-index.ts) (210 location records, citations, resolvers), and [`src/data/locations-major.ts`](../src/data/locations-major.ts) (36 Major dossiers, **lazy chunk**)  
+**Companion Stylesheet:** [`src/styles/location-modals.css`](../src/styles/location-modals.css) (imported by `src/styles/main.css`; compiled into `dist/assets/index-*.css`)  
+**Canon Model:** *Open canon*. Every location, wing, NPC, faction and Canon Note is visible to every visitor. There is no DM/Player split, no `dmOnly` location flag and no `?dm=1` mode.  
 **Design Aesthetic:** *Eberron Brass-and-Alabaster Architectural Gazetteer* — crisp editorial hairline borders, `Newsreader` display serif, `Plus Jakarta Sans` UI sans, `IBM Plex Mono` civic tabular data, zero neon glow, dual theme (`:root` Alabaster Paper & `html.dark-atlas` Night Graphite).
 
 ---
 
 ## 1. Visual Taxonomy & Category Mapping
 
-Every location item card, category medallion, and modal binds its pigment identity through a single `data-loc-cat` attribute defined in `styles/location-modals.css`.
+Every location item card, category medallion, and modal binds its pigment identity through a single `data-loc-cat` attribute defined in `src/styles/location-modals.css`.
 
 ### 1.1 Category Key Table (`LOCATION_CATEGORIES` & `ICON_TYPES` → `data-loc-cat`)
 
@@ -218,7 +218,7 @@ Compact, tactile gazetteer card with a **2.5px category pigment spine**, compact
 
 ### 2.2 Named Tower & Shaft Pills (`.loc-tower-pill`) & Notable Building Census Chips (`.loc-building-chip`)
 
-Upgrade passive `<span>` badges inside `renderDistrictDetail` (`lines 14515–14530`) into interactive `<button type="button">` pills.
+Upgrade passive `<span>` badges inside `renderDistrictDetail` into interactive `<button type="button">` pills.
 
 ```html
 <!-- Named Towers & Vertical Shafts -->
@@ -268,18 +268,19 @@ Upgrade passive `<span>` badges inside `renderDistrictDetail` (`lines 14515–14
 ```
 
 **Resolution Behavior for Towers & Census Buildings (`openTowerOrBuildingModal`):**
-1. First check if the clicked tower/building name matches an existing visible Major or Minor location entry in that district (e.g., clicking `Sun Tower` or `Dezina Museum` or `Esoteric Order of Aureon`). If so, open that full canonical Major/Minor modal directly!
+0. **Spoofing guard:** the tower/building name must appear in that district's `namedTowers` / `buildings` census (`includes` check). Anything else (for example `?loc=building::clifftop::Arbitrary%20Spoof`) is rejected and no modal opens.
+1. First check if the clicked tower/building name matches an existing Major or Minor location entry in that district (e.g., clicking `Sun Tower` or `Dezina Museum` or `Esoteric Order of Aureon`). If so, open that full canonical Major/Minor modal directly!
 2. Otherwise, synthesize a focused **Minor Location Modal** (`data-variant="minor"`, `data-loc-cat="landmark"` for towers or inferred category for census buildings) showing:
    - Tier pill: `Tower & Shaft` or `District Census`
    - District / Ward / Quarter breadcrumb + Social Tier badge
    - District's canonical street-level atmosphere & business character (`WARD_STATS[d.ward].businesses` / `scot.firstImpression`)
-   - Verified canonical district `SCoT` source footer from `SHARN_LOCATIONS_CANON.districtCitations[districtId]`.
+   - Verified canonical district `SCoT` source footer from the district citation (`resolveTowerOrBuilding()` in `src/data/locations-index.ts`).
 
 ---
 
 ### 2.3 Goods, Services & Prices Items (`VISITOR_NEEDS`)
 
-Upgrade `renderCodex` (`state.codexLocationSub === 'needs'`, lines 15281–15318) to use `.loc-needs-card`, `.loc-price-ledger`, `.loc-price-row`, and `.loc-scot-inline-footer` backed by `SHARN_LOCATIONS_CANON.visitorNeedCitations[n.id]`.
+Upgrade `renderCodex` (`state.codexLocationSub === 'needs'`) to use `.loc-needs-card`, `.loc-price-ledger`, `.loc-price-row`, and `.loc-scot-inline-footer` backed by `VISITOR_NEED_CITATIONS[n.id]` (`src/data/locations-index.ts`).
 
 ```html
 <article class="loc-needs-card" data-loc-cat="market" data-need-id="lodging">
@@ -333,10 +334,10 @@ Upgrade `renderCodex` (`state.codexLocationSub === 'needs'`, lines 15281–15318
 - Add a subtle concentric hover ring `<circle class="loc-pin-ring" cx="0" cy="0" r="11.2" fill="none" stroke="meta.color" stroke-width="1.3" stroke-dasharray="2.5 2"/>` behind the pin circle.
 - When `resolvedTargets.length > 1`, optionally render a crisp tiny count pip at `(6.5, -6.5)` (`r="3.8"`, filled `meta.color`, white `5.5px` mono numeral) so users immediately know the pin bundles multiple venues.
 - **Click / Enter Behavior:**
-  - Look up `SHARN_LOCATIONS_CANON.mapPinTargets["${ic.districtId}::${ic.label}"]`, then filter through Player-Safe visibility rules (`!dmOnly || state.dmMode`).
-  - `visibleTargets.length === 1`: open `#locationModal` directly for that location (Minor or Major).
-  - `visibleTargets.length >= 2`: open `#locationModal` in `picker` variant listing the visible targets.
-  - `visibleTargets.length === 0` (fallback): select the district as before (`selectDistrict(districtObj.id, false)`).
+  - Resolve `resolvePinTargets(districtId, label)` (backed by `MAP_PIN_TARGETS["${ic.districtId}::${ic.label}"]`). No visibility filtering applies: every target is open canon.
+  - `targets.length === 1`: open `#locationModal` directly for that location (Minor or Major).
+  - `targets.length >= 2`: open `#locationModal` in `picker` variant listing the targets.
+  - `targets.length === 0` (fallback): select the district as before (`selectDistrict(districtObj.id, false)`).
 - **Tooltip Cue (`showIconTooltip`):** Append a `.loc-tooltip-cue` footer:
   - Single venue: `<span>Click to open dossier</span><span>SCoT p. XX</span>`
   - Bundled pin (`N >= 2`): `<span>Click to inspect ${N} locations &rarr;</span>`
@@ -362,7 +363,7 @@ In `renderSearchQuickJump`, change the `Venues & Landmarks` group from `kind: 'd
 
 ## 3. Unified Modal Container Shell (`#locationModal`)
 
-Place **one** shared modal root directly below `#folioModal` in `index.html`. Its `data-variant` (`minor` | `major` | `picker`) and `data-loc-cat` drive all sizing, spacing, and pigment rules.
+Place **one** shared modal root directly below `#folioModal` in the `index.html` shell (it ships in `dist/index.html`; `src/views/location-modals.ts` fills `#locationDialog` at runtime). Its `data-variant` (`minor` | `major` | `picker`) and `data-loc-cat` drive all sizing, spacing, and pigment rules.
 
 ```html
 <!-- ==================== LOCATION DETAIL & DISAMBIGUATION MODAL ==================== -->
@@ -388,7 +389,7 @@ Place **one** shared modal root directly below `#folioModal` in `index.html`. It
 </div>
 ```
 
-> **Note on `.hidden` safety:** `styles/location-modals.css` applies `display: flex` ONLY on `.loc-modal-backdrop:not(.hidden)`. Adding `.hidden` always hides the modal cleanly without `!important`.
+> **Note on `.hidden` safety:** `src/styles/location-modals.css` applies `display: flex` ONLY on `.loc-modal-backdrop:not(.hidden)`. Adding `.hidden` always hides the modal cleanly without `!important`.
 
 ---
 
@@ -479,7 +480,7 @@ Place **one** shared modal root directly below `#folioModal` in `index.html`. It
     </div>
   </section>
 
-  <!-- Known Locals / Proprietors (omit if npcIds empty after Player-Safe filter) -->
+  <!-- Known Locals / Proprietors (omit if npcIds is empty) -->
   <section class="loc-section">
     <h3 class="atlas-eyebrow ink-accent">Proprietor &amp; Known Locals</h3>
     <div class="space-y-1.5">
@@ -493,7 +494,7 @@ Place **one** shared modal root directly below `#folioModal` in `index.html`. It
     </div>
   </section>
 
-  <!-- Affiliated Factions (omit if factionIds empty after Player-Safe filter) -->
+  <!-- Affiliated Factions (omit if factionIds is empty) -->
   <section class="loc-section">
     <h3 class="atlas-eyebrow ink-accent">Affiliated Factions</h3>
     <div class="flex flex-wrap gap-1.5">
@@ -513,13 +514,13 @@ Place **one** shared modal root directly below `#folioModal` in `index.html`. It
     </div>
   </section>
 
-  <!-- DM Secrets Callout — CRITICAL: OMIT ENTIRELY FROM DOM WHEN !state.dmMode -->
-  <!--
-  <section class="loc-dm-callout dm-only" aria-label="Dungeon Master Secrets">
-    <div class="atlas-eyebrow ink-danger">DM Secrets &amp; Hidden Canon</div>
-    <p>Secret DM-only lore...</p>
+  <!-- Canon Notes & Intrigue: rendered whenever the record has `canonNotes` (always visible) -->
+  <section class="loc-canon-callout" aria-label="Canon Notes &amp; Intrigue">
+    <div class="loc-canon-callout-head"><!-- scot-book SVG --><span>Canon Notes &amp; Intrigue</span></div>
+    <h3 class="loc-canon-callout-title">Canon Notes &amp; Intrigue</h3>
+    <p>Canonical hidden-hand lore from the book...</p>
+    <div class="loc-canon-callout-cite">Sharn: City of Towers · Ch. 2, p. 51</div>
   </section>
-  -->
 </div>
 
 <!-- 4. Sticky Canonical Source & Quick Action Footer -->
@@ -713,7 +714,7 @@ Place **one** shared modal root directly below `#folioModal` in `index.html`. It
         </div>
       </section>
 
-      <!-- Leadership & Notable Figures (omit if empty after Player-Safe filter) -->
+      <!-- Leadership & Notable Figures (omit if empty) -->
       <section class="loc-section">
         <h3 class="atlas-eyebrow ink-accent">Leadership &amp; Notable Figures</h3>
         <div class="space-y-1.5">
@@ -727,7 +728,7 @@ Place **one** shared modal root directly below `#folioModal` in `index.html`. It
         </div>
       </section>
 
-      <!-- Controlling Factions & Power Stakes (omit if empty after Player-Safe filter) -->
+      <!-- Controlling Factions & Power Stakes (omit if empty) -->
       <section class="loc-section">
         <h3 class="atlas-eyebrow ink-accent">Controlling Factions &amp; Stakes</h3>
         <div class="flex flex-wrap gap-1.5">
@@ -740,13 +741,13 @@ Place **one** shared modal root directly below `#folioModal` in `index.html`. It
         </div>
       </section>
 
-      <!-- DM Canon & Hidden Plots — CRITICAL: OMIT ENTIRELY FROM DOM WHEN !state.dmMode -->
-      <!--
-      <section class="loc-dm-callout dm-only" aria-label="Dungeon Master Canon">
-        <div class="atlas-eyebrow ink-danger">DM Canon &amp; Hidden Plots</div>
-        <p>Confidential DM-only intrigue...</p>
+      <!-- Canon Notes & Intrigue (always visible; amber wash + crimson-ink rule in light and dark) -->
+      <section class="loc-canon-callout" aria-label="Canon Notes &amp; Intrigue">
+        <div class="loc-canon-callout-head"><!-- scot-book SVG --><span>Canon Notes &amp; Intrigue</span></div>
+        <h3 class="loc-canon-callout-title">Canon Notes &amp; Intrigue</h3>
+        <p>Canonical hidden-hand lore from the book...</p>
+        <div class="loc-canon-callout-cite">Sharn: City of Towers · Ch. 1, pp. 12, 17, 23; Ch. 2, pp. 68–72</div>
       </section>
-      -->
     </aside>
   </div>
 </div>
@@ -771,11 +772,11 @@ Place **one** shared modal root directly below `#folioModal` in `index.html`. It
 
 ## 6. Multi-Venue Map Pin Disambiguation Picker (`data-variant="picker"`)
 
-Triggered when a user clicks a `MAP_ICONS` pin (e.g., `"Drunken Dragon & Clifftop Guild"` or `"Classic Theater, Atrium & Rupa's"`) that resolves to **2 or more visible locations** in `SHARN_LOCATIONS_CANON.mapPinTargets`.
+Triggered when a user clicks a `MAP_ICONS` pin (e.g., `"Drunken Dragon & Clifftop Guild"` or `"Classic Theater, Atrium & Rupa's"`) that resolves to **2 or more locations** in `MAP_PIN_TARGETS` (`src/data/locations-index.ts`).
 
 **Behavior Rules:**
-1. Filter the pin's target keys through Player-Safe rules first. If only 1 target remains visible in Player Mode, skip the picker and open that location's Minor/Major modal directly!
-2. When 2+ targets remain, render `#locationDialog` with class `loc-modal-dialog loc-modal-picker` (`max-width: 480px`, bottom-sheet on `<640px`).
+1. Resolve the pin's target keys with `resolvePinTargets()`. If only 1 target exists, skip the picker and open that location's Minor/Major modal directly.
+2. When 2+ targets exist, render `#locationDialog` with class `loc-modal-dialog loc-modal-picker` (`max-width: 480px`, bottom-sheet on `<640px`).
 3. Store `state.lastLocationPicker = { districtId, pinLabel, keys }` so clicking an option opens its Minor/Major modal with a **`← Back to N venues at this pin`** button (`.loc-back-picker-btn`) at the top of the header.
 4. Support `ArrowDown` / `ArrowUp` focus movement between `.loc-picker-option` buttons, `Enter`/`Space` to open, and `Escape` to close.
 
@@ -870,30 +871,35 @@ Triggered when a user clicks a `MAP_ICONS` pin (e.g., `"Drunken Dragon & Cliffto
    - `jumpFromLocationModalToWeb(factionId)`: close modal → switch to Power Web view (`setView('web')`) focused on `factionId`.
    - `jumpFromLocationModalToNpc(npcId)`: close modal → `jumpSearchItem('npc', npcId)`.
 4. **Deep-Linking & Shareable URL (`?loc=<key>`):**
-   - `copyLocationShareLink(locKey, btn)` copies a clean URL with `?loc=<encodeURIComponent(locKey)>` (and **strips `dm`** just like `getShareableAtlasUrl()`!).
-   - On page init, if `?loc=` is present and visible under current mode (`!dmOnly || state.dmMode`), select its parent district and open `#locationModal`.
+   - `copyLocationShareLink(locKey, btn)` copies a clean URL with `?loc=<encodeURIComponent(locKey)>` (plus `district=` and, in dark mode, `theme=dark`; no `dm` parameter exists).
+   - On page init, if `?loc=` resolves (`resolveLocation()` or a verified synthesized `tower::`/`building::` key), select its parent district and open `#locationModal`. Spoofed synthesized keys are ignored. A legacy `?dm=1` is ignored.
 
 ---
 
-## 8. Player-Safe Mode Invariants (`state.dmMode === false`)
+## 8. Open-Canon Invariants & Lazy Major Dossiers
 
-Per `AGENTS.md`, Player-Safe filtering is **non-negotiable**:
-1. **DOM Omission (Not Just CSS Hiding):** Never emit `.loc-dm-callout` or any `dmSecrets` text into `#locationDialog.innerHTML` unless `state.dmMode === true`. Still attach `.dm-only` as defense-in-depth.
-2. **Whole-Location Gating:** If a location has `dmOnly: true` (or its venue is in `DM_ONLY_VENUE_NAMES`), never render its card, never include it in picker lists, and ignore `?loc=` deep-links to it while `!state.dmMode`.
-3. **Public Name Overrides:** Always render `publicName` (or `PUBLIC_VENUE_OVERRIDES` projection) when `!state.dmMode`.
-4. **Linked Entity Gating:** Filter `npcIds` through `isNpcVisible(id)` and `factionIds` through `isFactionVisible(id)` before rendering NPC mini-cards, Faction chips, or the Major Modal's `Power Web` button.
-5. **Mode Toggle Reactivity:** When the DM Mode toggle changes while `#locationModal` is open, re-render the open modal immediately—or close it automatically if the currently open location is `dmOnly`.
+The atlas is open canon. There is no `state.dmMode`, no `.dm-only` class and no `getPublic*` / `getVisible*` projection layer. The invariants that replace Player-Safe gating:
+
+1. **Canon Notes are always rendered.** `canonNotes` (Minor and Major) render in `.loc-canon-callout` under the heading *Canon Notes & Intrigue*, followed by the SCoT citation line. Omit the section only when the record has no `canonNotes`. Never reintroduce `.loc-dm-callout`, `.dm-only`, "DM Secrets" or "Unlock DM Secrets" wording; `scripts/chrome_audit.mjs` asserts none of them reach the DOM or CSS.
+2. **Lazy `locations-major.ts`.** The 36 Major dossiers (wings, services, access notes, canon notes, 148 wings in total) live in `src/data/locations-major.ts`, which Vite emits as `dist/assets/locations-major-*.js`. It is fetched only when a Major modal opens, through `await loadMajorDossier(key)` (`src/data/locations-index.ts`). Never import it statically; `vite.config.ts` fails the build if it lands in an eager chunk.
+   - **Progressive paint:** `openLocationModal()` paints the overview immediately from the eager `LocationSummary` (title, subtitle, breadcrumb, quick facts, SCoT footer) and shows `.loc-dossier-loading` (`aria-busy="true"`). When the chunk arrives it fills the wings, services, access note, leadership, factions and Canon Notes.
+   - **Stale-load guard:** an `openSeq` token drops a late dossier if the user has already opened another modal or closed this one.
+   - **Never in the initial request:** the audit proves the chunk is absent from the first page load's network log and present after opening `morgrave-university`.
+3. **Spoof-proof census items.** Synthesized `tower::` / `building::` keys must match the district's `namedTowers` / `buildings` census, otherwise the modal refuses to open (API and `?loc=` alike).
+4. **Escaped by construction.** All dynamic text goes through `esc` / `escapeAttr`; inline-handler arguments go through `jsArg` / `escapeJsSingle`. Searching `<img src=x onerror=...>` must stay inert.
+5. **Keyboard guard.** The `/` search shortcut must not steal focus while `#locationModal` or `#folioModal` is open; Escape closes the location modal first.
 
 ---
 
-## 9. Integration Checklist for `modal-builder`
+## 9. Integration Checklist (Vite + TypeScript)
 
-- [ ] Link `<link rel="stylesheet" href="styles/location-modals.css" />` in `index.html` `<head>` **after** the inline `<style>` block so `--loc-*` variables inherit `:root` and `html.dark-atlas`.
-- [ ] Load `<script src="data/locations-canon.js"></script>` before the main runtime script (or before `js/location-modals.js`).
-- [ ] Mount `#locationModal` / `#locationDialog` directly after `#folioModal`.
-- [ ] Upgrade:
-  1. `renderDistrictDetail()` — Named Towers (`.loc-tower-pill`), Notable Buildings (`.loc-building-chip`), and Notable Locations/Venues (`.loc-item-major` vs `.loc-item-minor` + `.loc-scot-pill`).
-  2. `renderCodex()` — `VISITOR_NEEDS` (`.loc-needs-card` + `.loc-price-ledger` + `.loc-scot-inline-footer`) and `Venues` (`.loc-item-major` vs `.loc-item-minor` with `.loc-item-nested-action` district links).
-  3. `renderLocationSvgIcon()` & `showIconTooltip()` — `.loc-map-pin`, `.loc-pin-ring`, multi-target badge, click → modal/picker, `.loc-tooltip-cue`.
-  4. `renderSearchQuickJump()` & `jumpSearchItem()` — `.loc-search-row` opening `#locationModal` directly for `Venues & Landmarks`.
-  5. `initKeyboardShortcuts()` — ESC closes `#locationModal` first, focus trap inside `#locationDialog`, arrow keys in `picker`.
+- [ ] `src/main.ts` imports `./styles/main.css`, which `@import`s `./location-modals.css`. Tailwind is precompiled by PostCSS; there is no CDN `<script>`. The `--loc-*` variables inherit `:root` and `html.dark-atlas`.
+- [ ] `src/views/location-modals.ts` imports data only from `src/data/locations-index.ts` (eager) and reaches the Major dossiers only through `loadMajorDossier()` (lazy).
+- [ ] `#locationModal` / `#locationDialog` sit directly after `#folioModal` in `index.html`; the modal handlers are published on `window` by `Object.assign(window, ...)` in `src/main.ts` for the inline `on*` attributes.
+- [ ] Upgraded renderers:
+  1. `renderDistrictDetail()` (`src/views/drawer.ts`): Named Towers (`.loc-tower-pill`), Notable Buildings (`.loc-building-chip`), and Notable Locations/Venues (`.loc-item-major` vs `.loc-item-minor` + `.loc-scot-pill`), each carrying `data-scot-ref`.
+  2. `renderCodex()`: `VISITOR_NEEDS` (`.loc-needs-card` + `.loc-price-ledger` + `.loc-scot-inline-footer`) and `Venues` (all 210 cards, `data-scot-ref` on every one).
+  3. `renderLocationSvgIcon()` & `showIconTooltip()` (`src/views/plateau-map.ts`): `.loc-map-pin`, `.loc-pin-ring`, multi-target badge, click → modal/picker, `.loc-tooltip-cue`.
+  4. `renderSearchQuickJump()` & `jumpSearchItem()`: `.loc-search-row` opening `#locationModal` directly for `Venues & Landmarks`.
+  5. `initKeyboardShortcuts()` (`src/main.ts`) and the capture-phase listeners in `initLocationModalListeners()`: Escape closes `#locationModal` first, focus trap inside `#locationDialog`, arrow keys in `picker`.
+- [ ] Verify with `npm run check && npm run audit` (typecheck, data validation, build, then 70+ headless-Chrome assertions against `dist/`).

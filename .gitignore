@@ -1,4 +1,7 @@
-*.pdf
-.DS_Store
-.env*
+node_modules/
+dist/
 .audit-out/
+*.pdf
+.env*
+.DS_Store
+*.tsbuildinfo

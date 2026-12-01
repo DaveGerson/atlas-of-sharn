@@ -1,6 +1,6 @@
 # Deploying *Atlas of Sharn* to Google Sites
 
-## Live Now — Paste Into Google Sites
+## Live Now: Embed in Google Sites
 
 The **Atlas of Sharn** is published and live on GitHub Pages (**`DaveGerson/atlas-of-sharn`**):
 
@@ -24,21 +24,28 @@ The **Atlas of Sharn** is published and live on GitHub Pages (**`DaveGerson/atla
 
 ---
 
-Google Sites places raw `Insert → Embed → Embed Code` fragments inside constrained, opaque-origin sandboxes that can clip tall canvases and restrict persistent browser storage or file downloads. The **Atlas of Sharn** is engineered to thrive cleanly inside Google Sites via either of two zero-cost deployment paths.
+Google Sites places raw `Insert → Embed → Embed Code` fragments inside constrained, opaque-origin sandboxes that can clip tall canvases and restrict persistent browser storage or file downloads. The **Atlas of Sharn** is a Vite-built static site (`dist/`: `index.html` + hashed `assets/`), so it must be **hosted over HTTPS** and embedded **by URL**; it cannot be pasted into Google Sites as a single HTML file.
 
 ---
 
-## Option 1 (Recommended — 2 Minutes): Static Web Host + Google Sites Full-Page Embed
+## Hosting: GitHub Actions → GitHub Pages (Recommended, Automatic)
 
-Hosting `index.html` on **GitHub Pages**, **Netlify Drop**, or **Cloudflare Pages** gives the Atlas a stable HTTPS origin—making deep links, copy-link, Markdown downloads, and theme preference persistence work smoothly.
+Every push to `main` runs [`.github/workflows/deploy-pages.yml`](./.github/workflows/deploy-pages.yml): `npm ci` → `npm run typecheck` → `npm run validate` → `npm run build` → upload `dist/` → deploy. The build uses relative asset paths (`base: './'`), so the same output works at `https://davegerson.github.io/atlas-of-sharn/`, on `vite preview`, and inside the Google Sites iframe.
 
-1. Upload [`index.html`](./index.html) (or push this `deploy_google_sites/` folder) to your static host:
-   - **Netlify Drop:** Drag the `deploy_google_sites/` folder onto `https://app.netlify.com/drop` and copy the generated `https://...netlify.app/` URL.
-   - **GitHub Pages:** Commit `deploy_google_sites/index.html` into a repo's root or `/docs` folder and enable **Settings → Pages**.
-2. Open your **Google Site** editor:
-   - **Best Experience (Dedicated Full-Page Canvas):** Create a new page → change **Layout** to **Full Page Embed** (or drag a wide section embed across all 12 columns, `~850px` tall) → paste your hosted URL with `?embed=1` appended:
-     `https://your-site.example/?embed=1`
-   - **Or paste** [`google_sites_embed_snippet.html`](./google_sites_embed_snippet.html) into **Insert → Embed → Embed Code**, replacing `YOUR_HOSTED_ATLAS_URL`.
+**One-time repository setup:** GitHub → **Settings → Pages → Build and deployment → Source: GitHub Actions**. After that, nothing is deployed by hand. Verify a release with:
+
+```bash
+gh run list --workflow deploy-pages.yml --limit 1
+curl -sI https://davegerson.github.io/atlas-of-sharn/ | head -n 5
+```
+
+**Other static hosts (Netlify, Cloudflare Pages):** run `npm ci && npm run build` and publish the **`dist/`** folder (not the repository root, and not the source `index.html`, which references `/src/main.ts`).
+
+## Google Sites Embed (`?embed=1` iframe)
+
+Follow the **3-Step Google Sites Setup** above. For a dedicated canvas, use a **Full Page Embed** layout with the `?embed=1` URL, or paste [`google_sites_embed_snippet.html`](./google_sites_embed_snippet.html) into **Insert → Embed → Embed Code** (it wraps the same URL in an `<iframe>`).
+
+The embed contract is unchanged by the Vite migration: same URL, same `?embed=1` and query parameters, same iframe snippet. Pages embedded **By URL** pick up each deployment automatically within ~1–2 minutes; no re-embedding is needed.
 
 ### Multi-Page Google Sites Deep Links
 You can also embed **focused views** across separate Google Sites sub-pages using query parameters:
@@ -51,18 +58,9 @@ You can also embed **focused views** across separate Google Sites sub-pages usin
 
 ---
 
-## Option 2 (100% Google-Native): Google Apps Script Web App
+## Archived: Google Apps Script Web App Mirror
 
-Zero external hosting required—everything runs directly under your Google account:
-
-1. Visit `https://script.google.com` and click **New Project**.
-2. Replace `Code.gs` with the contents of [`apps_script/Code.gs`](./apps_script/Code.gs).
-3. Click **+** next to **Files** → **HTML** → name it exact-case **`Index`** → paste the full contents of [`index.html`](./index.html).
-4. *(Optional)* In **Project Settings**, check **Show "appsscript.json" manifest file**, then match [`apps_script/appsscript.json`](./apps_script/appsscript.json).
-5. Click **Deploy → New deployment → Web app**:
-   - **Execute as:** *Me*
-   - **Who has access:** *Anyone*
-6. Authorize when prompted, copy the `/exec` Web App URL, and embed that URL directly inside Google Sites (**Insert → Embed → By URL**).
+> **Archived. Not supported by the Vite build.** The former recipe pasted the single-file `index.html` into an Apps Script HTML file. The current `index.html` is a shell that loads `/src/main.ts`, hashed CSS/JS assets, and a lazy `locations-major-*.js` chunk, so a copy-paste of one file renders a blank page. [`apps_script/`](./apps_script/) is kept only for history. Use the GitHub Pages URL with `?embed=1` instead.
 
 ---
 
